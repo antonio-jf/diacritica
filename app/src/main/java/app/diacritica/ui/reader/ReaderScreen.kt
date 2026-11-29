@@ -571,8 +571,14 @@ private fun StoryView(
                 }
                 PolyIconButton(PolyIcons.Up, "Previous sentence", onClick = { if (idx > 0) vm.highlight(idx - 1) })
                 PolyIconButton(PolyIcons.Down, "Next sentence", onClick = { if (idx < n - 1) vm.highlight(idx + 1) })
-                TextButton(onClick = { vm.speak(a, env.text(idx, a)) }) { Text("▶ ${a.short}", color = c.accent) }
-                TextButton(onClick = { vm.speak(b, env.text(idx, b)) }) { Text("▶ ${b.short}", color = c.accent) }
+                // Tap again while it's reading to stop it.
+                val speaking by vm.speaking.collectAsStateWithLifecycle()
+                listOf(a, b).forEach { l ->
+                    val on = speaking == vm.sentenceSpeechId(idx, l)
+                    TextButton(onClick = { vm.toggleSentence(idx, l, env.text(idx, l)) }) {
+                        Text(if (on) "■ ${l.short}" else "▶ ${l.short}", color = c.accent)
+                    }
+                }
                 // Rehearse: pick the language the sentence is shown in (any language; missing ones are translated).
                 Box {
                     var pickFrom by remember { mutableStateOf(false) }
