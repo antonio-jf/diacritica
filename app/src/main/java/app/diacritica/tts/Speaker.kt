@@ -25,6 +25,11 @@ class Speaker(private val context: Context) {
     /** Set when a language has no installed voice, so the UI can tell the user. */
     val missingVoice: StateFlow<Lang?> = _missing
 
+    private val _speaking = MutableStateFlow<String?>(null)
+    /** The id of what's being said right now (the one given to [speak]), or null when silent. */
+    val speaking: StateFlow<String?> = _speaking
+    private fun ended(id: String?) { if (id != null) _speaking.compareAndSet(id, null) }
+
     /** Utterances someone is waiting on (read-aloud), by id. */
     private val waiting = ConcurrentHashMap<String, CompletableDeferred<Boolean>>()
     private var counter = 0L
@@ -35,12 +40,12 @@ class Speaker(private val context: Context) {
             ready = status == TextToSpeech.SUCCESS
             if (ready) {
                 tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                    override fun onStart(utteranceId: String?) {}
-                    override fun onDone(utteranceId: String?) { utteranceId?.let { waiting.remove(it)?.complete(true) } }
+                    override fun onStart(utteranceId: String?) { _speaking.value = utteranceId }
+                    override fun onDone(utteranceId: String?) { ended(utteranceId); utteranceId?.let { waiting.remove(it)?.complete(true) } }
                     @Deprecated("Deprecated in Java")
-                    override fun onError(utteranceId: String?) { utteranceId?.let { waiting.remove(it)?.complete(false) } }
-                    override fun onError(utteranceId: String?, errorCode: Int) { utteranceId?.let { waiting.remove(it)?.complete(false) } }
-                    override fun onStop(utteranceId: String?, interrupted: Boolean) { utteranceId?.let { waiting.remove(it)?.complete(false) } }
+                    override fun onError(utteranceId: String?) { ended(utteranceId); utteranceId?.let { waiting.remove(it)?.complete(false) } }
+                    override fun onError(utteranceId: String?, errorCode: Int) { ended(utteranceId); utteranceId?.let { waiting.remove(it)?.complete(false) } }
+                    override fun onStop(utteranceId: String?, interrupted: Boolean) { ended(utteranceId); utteranceId?.let { waiting.remove(it)?.complete(false) } }
                 })
             }
             pending?.invoke()
@@ -81,9 +86,11 @@ class Speaker(private val context: Context) {
         tts?.stop()
         waiting.values.forEach { it.complete(false) }
         waiting.clear()
+        _speaking.value = null
     }
 
-    fun speak(text: String, lang: Lang, rate: Float = 1f, slow: Boolean = false) {
+    /** Says [text]; [id] names it, so [speaking] can tell whether it's still being said (e.g. to show Stop). */
+    fun speak(text: String, lang: Lang, rate: Float = 1f, slow: Boolean = false, id: String? = null) {
         ensure()
         val action = {
             val engine = tts
@@ -92,7 +99,7 @@ class Speaker(private val context: Context) {
                     TextToSpeech.LANG_MISSING_DATA, TextToSpeech.LANG_NOT_SUPPORTED -> _missing.value = lang
                     else -> {
                         engine.setSpeechRate(if (slow) rate * 0.6f else rate)
-                        engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "diacritica-${text.hashCode()}")
+                        engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, id ?: "diacritica-${text.hashCode()}")
                     }
                 }
             }

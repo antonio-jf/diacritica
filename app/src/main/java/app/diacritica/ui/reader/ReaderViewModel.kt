@@ -305,8 +305,19 @@ class ReaderViewModel(private val c: AppContainer) : ViewModel() {
 
     fun setPopupLayout(l: app.diacritica.settings.PopupLayout) { viewModelScope.launch { c.settings.setReaderPopup(l) } }
 
-    fun speak(lang: Lang, text: String, slow: Boolean = false) {
-        viewModelScope.launch { c.speaker.speak(text, lang, c.settings.settings.first().speechRate, slow) }
+    fun speak(lang: Lang, text: String, slow: Boolean = false, id: String? = null) {
+        viewModelScope.launch { c.speaker.speak(text, lang, c.settings.settings.first().speechRate, slow, id) }
+    }
+
+    /** What the speaker is saying now (see [speakSentence]). */
+    val speaking: StateFlow<String?> = c.speaker.speaking
+
+    fun sentenceSpeechId(idx: Int, lang: Lang) = "reader-sentence-$idx-${lang.code}"
+
+    /** Reads a sentence aloud, or stops it if it's the one being read. */
+    fun toggleSentence(idx: Int, lang: Lang, text: String) {
+        val id = sentenceSpeechId(idx, lang)
+        if (c.speaker.speaking.value == id) c.speaker.stop() else speak(lang, text, id = id)
     }
 
     fun speakWord(w: WordInfo) {
