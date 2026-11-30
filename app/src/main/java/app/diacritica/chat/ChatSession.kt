@@ -41,7 +41,12 @@ data class ChatMessage(
     val made: List<Made> = emptyList(),
     /** Whether the answer is about a grammar point worth a lesson and a test (Gemini decides); hides the buttons. */
     val teachable: Boolean = true,
+    /** Example sentences in the answer, which can be saved to Review. */
+    val examples: List<Example> = emptyList(),
 )
+
+/** An example sentence from an answer: [text] in [lang], with an English [translation]. */
+data class Example(val lang: Lang, val text: String, val translation: String, val saved: Boolean = false)
 
 /** A finished (or set-aside) conversation, kept in Ask's history. */
 data class ChatThread(val id: Long, val updatedAt: Long, val messages: List<ChatMessage>) {
@@ -72,6 +77,10 @@ class ChatSession(
     private val prefs: SharedPreferences,
     private val lessons: app.diacritica.grammar.LessonLibrary,
     private val tests: app.diacritica.tests.TestStore,
+    /** Your current weak points (Grammar), so Ask can say what to work on. */
+    private val weakPoints: suspend () -> List<app.diacritica.grammar.WeakPoint> = { emptyList() },
+    /** Adds a sentence card to Review: language, prompt (the translation), answer (the sentence). */
+    private val addCard: suspend (Lang, String, String) -> Unit = { _, _, _ -> },
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val _state = MutableStateFlow(
@@ -165,9 +174,18 @@ class ChatSession(
             try {
                 val s = settings.settings.first()
                 if (s.geminiKey.isBlank()) throw GeminiClient.GeminiException("Ask needs your Gemini API key: add it in Settings › Rehearse › Gemini.")
-                val raw = gemini.chat(s.geminiKey, s.geminiModel, ChatLogic.system(s.activeLanguages), ChatLogic.turns(_state.value.messages), ChatLogic.replySchema())
-                val reply = ChatLogic.parseReply(raw)
-                _state.update { it.copy(messages = it.messages + ChatMessage(nextId(), fromUser = false, text = reply.answer, teachable = reply.teachable), busy = false) }
+                val weak = runCatching { weakPoints() }.getOrDefault(emptyList())
+                val raw = gemini.chat(
+                    s.geminiKey, s.geminiModel, ChatLogic.system(s.activeLanguages, weak), ChatLogic.turns(_state.value.messages),
+                    ChatLogic.replySchema(s.activeLanguages),
+                )
+                val reply = ChatLogic.parseReply(raw, s.activeLanguages)
+                _state.update {
+                    it.copy(
+                        messages = it.messages + ChatMessage(nextId(), fromUser = false, text = reply.answer, teachable = reply.teachable, examples = reply.examples),
+                        busy = false,
+                    )
+                }
                 save()
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
@@ -177,6 +195,19 @@ class ChatSession(
                 _state.update { it.copy(busy = false, error = msg) }
             }
         }
+    }
+
+    /** Saves example [index] of answer [answerId] as a Review card (the English as the prompt). */
+    fun saveExample(answerId: Long, index: Int) {
+        val ex = _state.value.messages.firstOrNull { it.id == answerId }?.examples?.getOrNull(index) ?: return
+        if (ex.saved) return
+        _state.update { st ->
+            st.copy(messages = st.messages.map { m ->
+                if (m.id != answerId) m else m.copy(examples = m.examples.mapIndexed { i, e -> if (i == index) e.copy(saved = true) else e })
+            })
+        }
+        save()
+        scope.launch { runCatching { addCard(ex.lang, ex.translation, ex.text) } }
     }
 
     /**
@@ -260,12 +291,30 @@ object ChatLogic {
     /** What a quote with no question asks. */
     const val DEFAULT_QUESTION = "Explain this to me: what it means, the grammar it uses and anything worth noticing."
 
-    fun system(langs: List<Lang>): String {
+    fun system(langs: List<Lang>, weak: List<app.diacritica.grammar.WeakPoint> = emptyList()): String {
         val learning = langs.filter { it != Lang.EN && it != Lang.ES }
         return buildString {
             appendLine("You are a friendly, precise language tutor inside Diacritica, a multilingual dictionary and language-learning app.")
             appendLine("The learner is a native speaker of English and Spanish, at B1–B2 in French, German and Italian, and about HSK 2 in Mandarin.")
             if (learning.isNotEmpty()) appendLine("Languages they're studying in the app now: " + learning.joinToString { it.englishName } + ".")
+            if (weak.isNotEmpty()) {
+                appendLine()
+                appendLine("Their weak points, from mistakes in the app's sentence practice and tests (last 30 days, most frequent first):")
+                weak.forEach { w ->
+                    val trend = when (w.trend) {
+                        app.diacritica.grammar.Trend.NEW -> "new"
+                        app.diacritica.grammar.Trend.UP -> "rising"
+                        app.diacritica.grammar.Trend.DOWN -> "improving"
+                        app.diacritica.grammar.Trend.SAME -> "steady"
+                    }
+                    val ex = w.examples.firstOrNull()?.let { m -> "; e.g. “${m.wrong}” → “${m.right}”" }.orEmpty()
+                    appendLine("- ${w.lang.englishName}: ${w.label} (${w.recent} recent, ${w.total} in all, $trend$ex)")
+                }
+                appendLine("Use them when the learner asks what to work on, how they're doing, or for practice; when an answer touches one, you may point it out briefly. Don't bring them up otherwise.")
+            } else {
+                appendLine()
+                appendLine("No mistakes are recorded yet; if asked what to work on, suggest practising in Rehearse or Tests so the app can find their weak points.")
+            }
             appendLine()
             appendLine("- Answer in the language the learner writes their question in (English if unclear).")
             appendLine("- When a quoted text is given, it is what the question is about: refer to its exact words.")
@@ -281,7 +330,8 @@ object ChatLogic {
             appendLine()
             appendLine("Reply as JSON: \"answer\" (your reply, formatted as above) and \"teachable\".")
             appendLine("\"teachable\" is true only when the exchange is about a grammar point or structure that a full lesson and a practice test would genuinely help with (a tense or mood, cases, agreement, word order, particles like 了, pronouns, prepositions with a rule, a construction).")
-            append("It is false for a single word's translation or meaning, spelling, pronunciation of one word, a quick yes/no correction with nothing general behind it, culture or etiquette questions, and anything off-topic.")
+            appendLine("It is false for a single word's translation or meaning, spelling, pronunciation of one word, a quick yes/no correction with nothing general behind it, culture or etiquette questions, and anything off-topic.")
+            append("\"examples\": the example sentences your answer gives in the languages being learned (not English), each with \"lang\", \"text\" exactly as in the answer, and an English \"translation\". Only full sentences, at most 6; empty when there are none.")
         }
     }
 
@@ -316,6 +366,14 @@ object ChatLogic {
                 put("text", m.text)
                 m.quote?.let { q -> put("quote", q.text); q.source?.let { put("source", it) } }
                 if (!m.teachable) put("teachable", false)
+                if (m.examples.isNotEmpty()) put("examples", buildJsonArray {
+                    m.examples.forEach { x ->
+                        add(buildJsonObject {
+                            put("lang", x.lang.code); put("text", x.text); put("translation", x.translation)
+                            if (x.saved) put("saved", true)
+                        })
+                    }
+                })
                 if (m.made.isNotEmpty()) put("made", buildJsonArray {
                     m.made.forEach { x ->
                         add(buildJsonObject {
@@ -370,23 +428,42 @@ object ChatLogic {
 
     data class Plan(val lang: Lang, val lesson: String, val practise: String, val focus: String)
 
-    data class Reply(val answer: String, val teachable: Boolean)
+    data class Reply(val answer: String, val teachable: Boolean, val examples: List<Example> = emptyList())
 
-    fun replySchema() = buildJsonObject {
+    fun replySchema(langs: List<Lang> = Lang.entries) = buildJsonObject {
         put("type", "OBJECT")
         put("properties", buildJsonObject {
             put("answer", buildJsonObject { put("type", "STRING") })
             put("teachable", buildJsonObject { put("type", "BOOLEAN") })
+            put("examples", buildJsonObject {
+                put("type", "ARRAY")
+                put("items", buildJsonObject {
+                    put("type", "OBJECT")
+                    put("properties", buildJsonObject {
+                        put("lang", buildJsonObject { put("type", "STRING"); put("enum", buildJsonArray { langs.forEach { add(JsonPrimitive(it.code)) } }) })
+                        put("text", buildJsonObject { put("type", "STRING") })
+                        put("translation", buildJsonObject { put("type", "STRING") })
+                    })
+                    put("required", buildJsonArray { listOf("lang", "text", "translation").forEach { add(JsonPrimitive(it)) } })
+                })
+            })
         })
         put("required", buildJsonArray { add(JsonPrimitive("answer")); add(JsonPrimitive("teachable")) })
     }
 
     /** The chat's JSON reply; if it isn't JSON after all, the text itself, with no lesson/test buttons. */
-    fun parseReply(raw: String): Reply {
+    fun parseReply(raw: String, langs: List<Lang> = Lang.entries): Reply {
         val o = runCatching { json.parseToJsonElement(raw) as? JsonObject }.getOrNull()
         val answer = (o?.get("answer") as? JsonPrimitive)?.contentOrNull?.trim()
         if (o == null || answer.isNullOrEmpty()) return Reply(raw.trim(), teachable = false)
-        return Reply(answer, (o["teachable"] as? JsonPrimitive)?.contentOrNull == "true")
+        val examples = (o["examples"] as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { e ->
+            val x = e as? JsonObject ?: return@mapNotNull null
+            fun s(k: String) = (x[k] as? JsonPrimitive)?.contentOrNull?.trim().orEmpty()
+            val lang = langs.firstOrNull { it.code == s("lang") } ?: return@mapNotNull null
+            if (lang == Lang.EN || s("text").isEmpty() || s("translation").isEmpty()) return@mapNotNull null
+            Example(lang, s("text"), s("translation"))
+        }.distinctBy { it.text }.take(6)
+        return Reply(answer, (o["teachable"] as? JsonPrimitive)?.contentOrNull == "true", examples)
     }
 
     fun parsePlan(o: JsonObject, langs: List<Lang>): Plan? {
@@ -445,6 +522,15 @@ object ChatLogic {
                     text = str("text").orEmpty(),
                     quote = str("quote")?.let { Quote(it, str("source")) },
                     teachable = str("teachable") != "false",
+                    examples = (o["examples"] as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { x ->
+                        val eo = x as? JsonObject ?: return@mapNotNull null
+                        fun es(k: String) = (eo[k] as? JsonPrimitive)?.contentOrNull
+                        Example(
+                            lang = es("lang")?.let { c -> Lang.entries.firstOrNull { it.code == c } } ?: return@mapNotNull null,
+                            text = es("text") ?: return@mapNotNull null, translation = es("translation").orEmpty(),
+                            saved = es("saved") == "true",
+                        )
+                    },
                     made = (o["made"] as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { x ->
                         val mo = x as? JsonObject ?: return@mapNotNull null
                         fun ms(k: String) = (mo[k] as? JsonPrimitive)?.contentOrNull

@@ -125,4 +125,26 @@ class ChatLogicTest {
         assertTrue(s.contains("you only help with languages"))
         assertTrue(s.contains("\"teachable\""))
     }
+
+    @Test fun examplesAreReadAndKept() {
+        val r = ChatLogic.parseReply(
+            """{"answer":"…","teachable":true,"examples":[{"lang":"de","text":"Ich fahre mit dem Bus.","translation":"I go by bus."},{"lang":"en","text":"x","translation":"x"},{"lang":"de","text":"","translation":"y"}]}""",
+            listOf(Lang.EN, Lang.DE),
+        )
+        assertEquals(listOf(Example(Lang.DE, "Ich fahre mit dem Bus.", "I go by bus.")), r.examples)
+        val msgs = listOf(user(1, "mit?"), ChatMessage(2, fromUser = false, text = "…", examples = listOf(r.examples.single().copy(saved = true))))
+        assertEquals(msgs, ChatLogic.decode(ChatLogic.encode(msgs)))
+    }
+
+    @Test fun weakPointsGoInTheSystemPrompt() {
+        val w = app.diacritica.grammar.WeakPoint(
+            Lang.DE, "case", recent = 5, previous = 1, total = 9,
+            examples = listOf(app.diacritica.grammar.Mistake(Lang.DE, "case", 0, "mit den Mann", "mit dem Mann", "")),
+        )
+        val s = ChatLogic.system(listOf(Lang.DE), listOf(w))
+        assertTrue(s.contains("German:"))
+        assertTrue(s.contains("mit den Mann"))
+        assertTrue(s.contains("rising"))
+        assertTrue(ChatLogic.system(listOf(Lang.DE)).contains("No mistakes are recorded yet"))
+    }
 }
