@@ -243,7 +243,7 @@ class DrillsViewModel(private val c: AppContainer) : ViewModel() {
         val d = _state.value.dictation ?: return
         viewModelScope.launch {
             val rate = c.settings.settings.first().speechRate
-            c.speaker.speak(d.sentence, d.lang, rate, slow, id = "dictation-${d.group.id}")
+            c.speaker.speak(d.sentence, d.lang, rate, slow)
         }
     }
 
