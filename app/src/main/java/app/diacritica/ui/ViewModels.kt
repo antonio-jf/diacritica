@@ -442,5 +442,6 @@ fun appViewModelFactory(c: AppContainer): ViewModelProvider.Factory = viewModelF
     initializer { app.diacritica.ui.vocab.VocabularyViewModel(c, this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY]!!) }
     initializer { app.diacritica.ui.packs.DataPacksViewModel(c, this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY]!!) }
     initializer { app.diacritica.drills.DrillsViewModel(c) }
+    initializer { app.diacritica.roleplay.RolePlayViewModel(c) }
     initializer { app.diacritica.voice.VoiceDrillViewModel(c, this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY]!!) }
 }

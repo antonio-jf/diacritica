@@ -93,6 +93,8 @@ object PolyIcons {
     val Bell = stroke("bell", "M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z", "M10 20.5a2 2 0 0 0 4 0")
     /** A bell with a slash: reminders off. */
     val BellOff = stroke("bell-off", "M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z", "M10 20.5a2 2 0 0 0 4 0", "M4 4l16 16")
+    /** Two speech bubbles: a conversation (Role-play). */
+    val Dialogue = stroke("dialogue", "M3.5 5.5h10a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1H8l-3 2.5V13.5H3.5a1 1 0 0 1 -1 -1v-6a1 1 0 0 1 1 -1z", "M17 9h3.5a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1H19v2.5L16 17h-5a1 1 0 0 1 -1 -1v-.5")
     /** A new, empty conversation. */
     val NewChat = stroke("new-chat", "M5 5h8", "M5 5a1.5 1.5 0 0 0 -1.5 1.5v9A1.5 1.5 0 0 0 5 17h.5v3.5L10 17h9a1.5 1.5 0 0 0 1.5 -1.5V12", "M18 3v6", "M15 6h6")
 }
