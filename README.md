@@ -166,6 +166,14 @@ Wiktionary's translation tables have gaps (*trickster* has none at all). The dic
 
 Settings › Rehearse › Gemini shows each model as a card (what it's best for, speed and quality, free daily allowance): 3.5 Flash-Lite (recommended: about 500 free requests a day), 3.6 Flash and 3.8 Flash (sharper, about 20 a day), or any other model ID. When a model runs out of free requests for the day, the app switches to Flash-Lite until midnight Pacific time. A retired ID saved earlier (`gemini-3.5-flash`, which Google now forwards to 3.6 Flash and its small quota) is replaced by the default.
 
+## Role-play
+
+Home › Role-play (can also go in the bottom bar): act out an everyday scene in one of your languages, with Gemini (your key) playing the other person. The scenes are a restaurant, renting a flat, the doctor, hotel check-in, asking the way, the market, the station, small talk at a party, a job interview and returning something, or you can describe your own.
+
+- They speak first, in character, at your Rehearse level (CEFR, or HSK for Mandarin), with local names and prices. Their lines are read aloud (you can switch this off). Each line has *Translate*, pinyin for Mandarin, and replay.
+- Answer by voice (mic: what you say lands in the box to check before sending) or by typing. *Not sure what to say?* shows a suggestion for your next line.
+- They don't correct you during the scene. **Finish** (or the scene's natural end) gives a short summary, **corrections** of your lines (yours → better, and why) and **useful phrases**, each with *+ Review*.
+
 ## Say it
 
 Say a sentence aloud and see which of its words the phone understood: recognised words turn green, missed or misheard ones red, with what was heard below. *Listen* and *Slowly* play the sentence first. It's in the Reader's sentence bar (mic, in the language you're learning), next to Rehearse references, and after each Dictation sentence. It uses the phone's speech recognition (online, or offline with the language pack). For Mandarin it checks the words, not the tones, since recognition writes characters.
@@ -388,6 +396,7 @@ app/src/main/java/app/diacritica/
   ui/rehearse/     Rehearse screen (Tabs / Stacked feedback layouts)
   review/          FSRS scheduler, card generation
   rehearse/        sentence data, offline rule checks, word diff, Gemini client
+  roleplay/        Role-play (prompts, view model, screen)
   drills/          Dictation and Verb forms (logic, view model, screen)
   chat/            the Ask chat (conversation, prompts, storage); its screen is in ui/chat/
   ui/settings/     appearance, layouts, languages, speech, dictionary data

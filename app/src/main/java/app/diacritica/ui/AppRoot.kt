@@ -67,6 +67,7 @@ internal enum class Tab(val route: String, val label: String, val icon: ImageVec
     VOCABULARY("vocabulary", "Vocabulary", PolyIcons.Cards),
     VOICE("voice", "Voice", PolyIcons.Mic),
     DRILLS("drills", "Drills", PolyIcons.Pencil),
+    ROLEPLAY("roleplay", "Role-play", PolyIcons.Dialogue),
     TRANSLATE("translate", "Translate", PolyIcons.Translate),
     PROGRESS("progress", "Progress", PolyIcons.Chart),
     LIBRARY("library", "Library", PolyIcons.Library),
@@ -170,6 +171,7 @@ fun AppRoot(
                                     app.diacritica.ui.home.HomeSection.VOCABULARY -> openSection(Tab.VOCABULARY)
                                     app.diacritica.ui.home.HomeSection.VOICE -> openSection(Tab.VOICE)
                                     app.diacritica.ui.home.HomeSection.DRILLS -> openSection(Tab.DRILLS)
+                                    app.diacritica.ui.home.HomeSection.ROLEPLAY -> openSection(Tab.ROLEPLAY)
                                     app.diacritica.ui.home.HomeSection.BOOKS -> openSection(Tab.BOOKS)
                                     app.diacritica.ui.home.HomeSection.ASK -> openSection(Tab.ASK)
                                 }
@@ -263,6 +265,13 @@ fun AppRoot(
                             id, onBack = { nav.popBackStack() },
                             onPractise = { lesson -> testsVm.practiseFrom(lesson, -1L); nav.navigate("tests") },
                         )
+                    }
+                    composable(Tab.ROLEPLAY.route) {
+                        val ctx = androidx.compose.ui.platform.LocalContext.current
+                        val roleVm: app.diacritica.roleplay.RolePlayViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
+                            factory = app.diacritica.ui.appViewModelFactory((ctx.applicationContext as app.diacritica.DiacriticaApp).container),
+                        )
+                        app.diacritica.roleplay.RolePlayScreen(roleVm, onBack = { nav.popBackStack() }, onOpenSettings = { nav.goTo(Tab.SETTINGS) })
                     }
                     composable(Tab.DRILLS.route) {
                         val ctx = androidx.compose.ui.platform.LocalContext.current

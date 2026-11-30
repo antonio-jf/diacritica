@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Role-play (Home tile, can go in the bottom bar): act out a scene (restaurant, flat viewing, doctor, hotel, directions, market, station, party, interview, returning something, or your own) with Gemini playing the other person, at your level. Speak or type; their lines are read aloud, with Translate and pinyin; *Not sure what to say?* suggests a line. Finish for a summary, corrections and useful phrases, all savable to Review.
 - Say it: say a sentence aloud and see which words came through (green) and which were missed or misheard (red). In the Reader's sentence bar (mic), next to Rehearse references and after each Dictation sentence. Mandarin: words only, not tones.
 - Reader: the ▶ language buttons in a sentence's bar turn into ■ while that sentence is being read; tap again to stop it (it used to start over).
 - Drills (Home tile, can go in the bottom bar), offline:
