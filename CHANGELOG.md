@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Reader: the sentence bar fits on one screen width again. Explain, Say it and Ask are icons; Rehearse this sentence, Add to Review and the sentence number moved under ⋯ (More).
 - Reader: the play and stop buttons in the sentence bar are drawn icons of the same size (the ■ character came out much smaller than ▶).
 - Role-play (Home tile, can go in the bottom bar): act out a scene (restaurant, flat viewing, doctor, hotel, directions, market, station, party, interview, returning something, or your own) with Gemini playing the other person, at your level. Speak or type; their lines are read aloud, with Translate and pinyin; *Not sure what to say?* suggests a line. Finish for a summary, corrections and useful phrases, all savable to Review.
 - Say it: say a sentence aloud and see which words came through (green) and which were missed or misheard (red). In the Reader's sentence bar (mic), next to Rehearse references and after each Dictation sentence. Mandarin: words only, not tones.

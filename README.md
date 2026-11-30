@@ -301,7 +301,7 @@ The Reader opens on a gallery with three tabs:
 Reading:
 
 - Any two languages; four layouts (Top / bottom, Side by side, Interlinear, Numbered split). In the two-pane layouts, **drag the divider** to give either language more room (double-tap to split evenly); it's remembered.
-- Tap a sentence to highlight it in both languages and save your place. The sentence bar steps through, reads either side aloud, **sends the sentence to Rehearse** (the story's other languages are the references) or adds the pair to Review.
+- Tap a sentence to highlight it in both languages and save your place. The sentence bar has Explain, Say it (mic), Ask, previous/next and ▶ for each language (tap again to stop); under ⋯ are the sentence number, **Rehearse this sentence** (the story's other languages are the references) and Add to Review.
 - Press and hold a word for its dictionary popup (bottom sheet, floating card or tooltip). Its **translation is underlined in the other language's sentence** when the dictionary's translations appear there (offline matching, including inflected forms such as *pêcheur* → *pêcheurs*).
 - Mandarin: words segmented with CC-CEDICT, pinyin above the characters (toggle), traditional characters per Settings.
 

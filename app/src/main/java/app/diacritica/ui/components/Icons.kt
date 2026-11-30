@@ -97,4 +97,6 @@ object PolyIcons {
     val Dialogue = stroke("dialogue", "M3.5 5.5h10a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1H8l-3 2.5V13.5H3.5a1 1 0 0 1 -1 -1v-6a1 1 0 0 1 1 -1z", "M17 9h3.5a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1H19v2.5L16 17h-5a1 1 0 0 1 -1 -1v-.5")
     /** A new, empty conversation. */
     val NewChat = stroke("new-chat", "M5 5h8", "M5 5a1.5 1.5 0 0 0 -1.5 1.5v9A1.5 1.5 0 0 0 5 17h.5v3.5L10 17h9a1.5 1.5 0 0 0 1.5 -1.5V12", "M18 3v6", "M15 6h6")
+    /** Three dots: more actions. */
+    val More = stroke("more", "M5.5 12h.01", "M12 12h.01", "M18.5 12h.01", width = 3.2f)
 }

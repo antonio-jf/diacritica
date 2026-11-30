@@ -76,6 +76,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -549,62 +550,60 @@ private fun StoryView(
         // ---- action bar for the highlighted sentence
         st.highlighted?.let { idx ->
             Hairline()
-            Row(
-                Modifier.fillMaxWidth().background(c.surface).horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("${idx + 1} / $n", style = captionStyle(c.ink), modifier = Modifier.padding(start = 8.dp, end = 4.dp))
-                // Explain the language you're learning (the one that isn't English or Spanish), when there is one.
-                val learning = listOf(a, b).firstOrNull { it != Lang.EN && it != Lang.ES } ?: a
-                TextButton(onClick = { vm.explain(idx, learning) }) {
-                    Icon(PolyIcons.Explain, contentDescription = null, tint = c.accent, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text("Explain", color = c.accent)
-                }
-                // Say it: say the sentence (in the language you're learning) and see which words came through.
-                app.diacritica.voice.LocalSayIt.current?.let { say ->
-                    PolyIconButton(PolyIcons.Mic, "Say this sentence", onClick = { say(learning, env.text(idx, learning)) }, tint = c.accent)
-                }
-                // Ask: the chat, with this sentence quoted (in the language you're learning).
-                app.diacritica.ui.chat.LocalAsk.current?.let { ask ->
-                    TextButton(onClick = { ask(env.text(idx, learning), "a Reader story") }) {
-                        Icon(PolyIcons.Chat, contentDescription = null, tint = c.accent, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("Ask", color = c.accent)
+            // Compact: icons only, the two language buttons, and Rehearse / Add to Review under "More". Spread
+            // across the width when it fits; scrolls sideways only with very large text.
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().background(c.surface)) {
+                val full = maxWidth
+                Row(
+                    Modifier.horizontalScroll(rememberScrollState()).widthIn(min = full).padding(horizontal = 4.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    // Explain, Say it and Ask use the language you're learning (the one that isn't English or Spanish).
+                    val learning = listOf(a, b).firstOrNull { it != Lang.EN && it != Lang.ES } ?: a
+                    BarIcon(PolyIcons.Explain, "Explain this sentence") { vm.explain(idx, learning) }
+                    app.diacritica.voice.LocalSayIt.current?.let { say -> BarIcon(PolyIcons.Mic, "Say this sentence") { say(learning, env.text(idx, learning)) } }
+                    app.diacritica.ui.chat.LocalAsk.current?.let { ask -> BarIcon(PolyIcons.Chat, "Ask about this sentence") { ask(env.text(idx, learning), "a Reader story") } }
+                    BarIcon(PolyIcons.Up, "Previous sentence") { if (idx > 0) vm.highlight(idx - 1) }
+                    BarIcon(PolyIcons.Down, "Next sentence") { if (idx < n - 1) vm.highlight(idx + 1) }
+                    // Read aloud; tap again while it's reading to stop it.
+                    val speaking by vm.speaking.collectAsStateWithLifecycle()
+                    listOf(a, b).forEach { l ->
+                        val on = speaking == vm.sentenceSpeechId(idx, l)
+                        Row(
+                            Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) { vm.toggleSentence(idx, l, env.text(idx, l)) }
+                                .padding(horizontal = 6.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(if (on) PolyIcons.Stop else PolyIcons.Play, contentDescription = if (on) "Stop" else "Play", tint = c.accent, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(3.dp))
+                            Text(l.short, color = c.accent)
+                        }
                     }
-                }
-                PolyIconButton(PolyIcons.Up, "Previous sentence", onClick = { if (idx > 0) vm.highlight(idx - 1) })
-                PolyIconButton(PolyIcons.Down, "Next sentence", onClick = { if (idx < n - 1) vm.highlight(idx + 1) })
-                // Tap again while it's reading to stop it.
-                val speaking by vm.speaking.collectAsStateWithLifecycle()
-                listOf(a, b).forEach { l ->
-                    val on = speaking == vm.sentenceSpeechId(idx, l)
-                    TextButton(onClick = { vm.toggleSentence(idx, l, env.text(idx, l)) }) {
-                        // Drawn icons, so ▶ and ■ come out the same size (the text glyphs don't).
-                        Icon(
-                            if (on) PolyIcons.Stop else PolyIcons.Play, contentDescription = if (on) "Stop" else "Play",
-                            tint = c.accent, modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text(l.short, color = c.accent)
-                    }
-                }
-                // Rehearse: pick the language the sentence is shown in (any language; missing ones are translated).
-                Box {
-                    var pickFrom by remember { mutableStateOf(false) }
-                    PolyIconButton(PolyIcons.Pencil, "Rehearse this sentence", onClick = { pickFrom = true })
-                    androidx.compose.material3.DropdownMenu(expanded = pickFrom, onDismissRequest = { pickFrom = false }) {
-                        Text("Rehearse from", style = captionStyle(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
-                        (listOf(a, b) + Lang.entries.filter { it != a && it != b }).forEach { l ->
-                            app.diacritica.ui.components.ChoiceMenuItem(
-                                l.englishName, selected = false,
-                                onClick = { pickFrom = false; onRehearse(story.story.id, idx, l) },
-                                note = if (l == a || l == b) "in this story" else "translated",
-                            )
+                    // More: where you are, Rehearse this sentence (from any language), Add to Review.
+                    Box {
+                        var menu by remember { mutableStateOf(false) }
+                        var pickFrom by remember { mutableStateOf(false) }
+                        BarIcon(PolyIcons.More, "More") { menu = true; pickFrom = false }
+                        androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            if (!pickFrom) {
+                                Text("Sentence ${idx + 1} of $n", style = captionStyle(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+                                app.diacritica.ui.components.ChoiceMenuItem("Rehearse this sentence…", selected = false, onClick = { pickFrom = true })
+                                app.diacritica.ui.components.ChoiceMenuItem("Add to Review", selected = false, onClick = { menu = false; vm.addSentenceToReview(idx, a, b) })
+                            } else {
+                                // Rehearse: pick the language the sentence is shown in (any language; missing ones are translated).
+                                Text("Rehearse from", style = captionStyle(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+                                (listOf(a, b) + Lang.entries.filter { it != a && it != b }).forEach { l ->
+                                    app.diacritica.ui.components.ChoiceMenuItem(
+                                        l.englishName, selected = false,
+                                        onClick = { menu = false; onRehearse(story.story.id, idx, l) },
+                                        note = if (l == a || l == b) "in this story" else "translated",
+                                    )
+                                }
+                            }
                         }
                     }
                 }
-                PolyIconButton(PolyIcons.Cards, "Add sentence to Review", onClick = { vm.addSentenceToReview(idx, a, b) })
             }
         }
         st.message?.let {
@@ -1311,5 +1310,17 @@ private fun StoryProgress() {
             Text(stage, style = captionStyle(c.accent), modifier = Modifier.weight(1f))
             Text("${seconds}s", style = captionStyle())
         }
+    }
+}
+
+/** A compact icon button for the sentence bar (40 dp instead of 48). */
+@Composable
+private fun BarIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, description: String, onClick: () -> Unit) {
+    Box(
+        Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable(role = Role.Button, onClickLabel = description, onClick = onClick)
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = null, tint = Diacritica.colors.accent, modifier = Modifier.size(22.dp))
     }
 }
