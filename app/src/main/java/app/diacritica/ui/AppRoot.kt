@@ -66,6 +66,7 @@ internal enum class Tab(val route: String, val label: String, val icon: ImageVec
     GRAMMAR("grammar", "Grammar", PolyIcons.Grammar),
     VOCABULARY("vocabulary", "Vocabulary", PolyIcons.Cards),
     VOICE("voice", "Voice", PolyIcons.Mic),
+    DRILLS("drills", "Drills", PolyIcons.Pencil),
     TRANSLATE("translate", "Translate", PolyIcons.Translate),
     PROGRESS("progress", "Progress", PolyIcons.Chart),
     LIBRARY("library", "Library", PolyIcons.Library),
@@ -162,6 +163,7 @@ fun AppRoot(
                                     app.diacritica.ui.home.HomeSection.GRAMMAR -> openSection(Tab.GRAMMAR)
                                     app.diacritica.ui.home.HomeSection.VOCABULARY -> openSection(Tab.VOCABULARY)
                                     app.diacritica.ui.home.HomeSection.VOICE -> openSection(Tab.VOICE)
+                                    app.diacritica.ui.home.HomeSection.DRILLS -> openSection(Tab.DRILLS)
                                     app.diacritica.ui.home.HomeSection.BOOKS -> openSection(Tab.BOOKS)
                                     app.diacritica.ui.home.HomeSection.ASK -> openSection(Tab.ASK)
                                 }
@@ -255,6 +257,13 @@ fun AppRoot(
                             id, onBack = { nav.popBackStack() },
                             onPractise = { lesson -> testsVm.practiseFrom(lesson, -1L); nav.navigate("tests") },
                         )
+                    }
+                    composable(Tab.DRILLS.route) {
+                        val ctx = androidx.compose.ui.platform.LocalContext.current
+                        val drillsVm: app.diacritica.drills.DrillsViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
+                            factory = app.diacritica.ui.appViewModelFactory((ctx.applicationContext as app.diacritica.DiacriticaApp).container),
+                        )
+                        app.diacritica.drills.DrillsScreen(drillsVm, onBack = { nav.popBackStack() })
                     }
                     composable("voice") {
                         app.diacritica.voice.VoiceDrillScreen(voiceVm, s, onBack = { nav.popBackStack() }, onOpenSettings = { nav.goTo(Tab.SETTINGS) })
