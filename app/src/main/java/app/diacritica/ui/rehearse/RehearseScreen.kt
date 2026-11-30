@@ -663,6 +663,7 @@ internal fun FeedbackPanel(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 app.diacritica.ui.components.TappableText(r, f.lang, style = bodyStyle(c.inkMuted), modifier = Modifier.weight(1f))
                 PolyIconButton(PolyIcons.Speaker, "Play reference", { onSpeak(f.lang, r) })
+                app.diacritica.voice.LocalSayIt.current?.let { say -> PolyIconButton(PolyIcons.Mic, "Say it", { say(f.lang, r) }) }
             }
         }
         f.note?.let { Text(InlineMarkdown.render(it), style = captionStyle()) }

@@ -31,9 +31,8 @@ object Dictation {
             lang, answer, listOf(sentence), strictAccents, strictTones,
             referencePinyin = listOfNotNull(pinyin.takeIf { typedPinyin }),
         )
-        val diff = WordDiff.diff(answer, target)
-        val total = diff.count { it.op != WordDiff.Op.REMOVED }.coerceAtLeast(1)
-        val right = diff.count { it.op == WordDiff.Op.SAME }
+        val diff = WordDiff.wordsOnly(answer, target)
+        val (right, total) = WordDiff.count(diff)
         val verdict = when (fb.verdict) {
             Verdict.CORRECT -> Verdict.CORRECT
             Verdict.ACCEPTABLE -> Verdict.ACCEPTABLE

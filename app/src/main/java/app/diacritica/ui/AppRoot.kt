@@ -141,7 +141,13 @@ fun AppRoot(
         LaunchedEffect(openDaily) { openDaily?.let { nav.navigate("daily/$it"); onDailyOpened() } }
         Column(Modifier.fillMaxSize().background(Diacritica.colors.ground).statusBarsPadding()) {
             Box(Modifier.weight(1f).imePadding()) {
-              androidx.compose.runtime.CompositionLocalProvider(app.diacritica.ui.chat.LocalAsk provides ask) {
+              // "Say it": a sheet over any screen, to say a sentence aloud and see which words came through.
+              val sayIt = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Pair<Lang, String>?>(null) }
+              sayIt.value?.let { (l, text) -> app.diacritica.voice.SayItSheet(l, text, onDismiss = { sayIt.value = null }) }
+              val openSayIt: (Lang, String) -> Unit = androidx.compose.runtime.remember { { l: Lang, text: String -> sayIt.value = l to text } }
+              androidx.compose.runtime.CompositionLocalProvider(
+                  app.diacritica.ui.chat.LocalAsk provides ask, app.diacritica.voice.LocalSayIt provides openSayIt,
+              ) {
                 val openWord: (Lang, String) -> Unit = { l, w -> nav.navigate("detail/${l.code}/${Uri.encode(w)}") }
                 NavHost(nav, startDestination = Tab.HOME.route) {
                     composable(Tab.HOME.route) {
