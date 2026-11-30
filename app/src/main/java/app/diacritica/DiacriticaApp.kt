@@ -2,6 +2,7 @@ package app.diacritica
 
 import app.diacritica.mybooks.Bookshelf
 import app.diacritica.chat.ChatSession
+import app.diacritica.grammar.MyMistakes
 import app.diacritica.grammar.LessonLibrary
 import app.diacritica.grammar.DailyLessons
 import app.diacritica.grammar.DailyNotifier
@@ -61,7 +62,11 @@ class AppContainer(app: Application) {
     /** Work in progress that should survive Android closing the app in the background (Rehearse answers). */
     val drafts: android.content.SharedPreferences = app.getSharedPreferences("drafts", android.content.Context.MODE_PRIVATE)
     /** The Ask chat (one conversation, kept until you start a new one). */
-    val chat by lazy { ChatSession(gemini, settings, drafts, lessons, tests) }
+    val chat by lazy { ChatSession(
+        gemini, settings, drafts, lessons, tests,
+        weakPoints = { MyMistakes.weakPoints(this) },
+        addCard = { lang, prompt, answer -> review.addSentenceCard(lang, prompt, answer) },
+    ) }
 }
 
 class DiacriticaApp : Application() {
