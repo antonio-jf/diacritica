@@ -574,6 +574,34 @@ class DictionaryRepository(
 
     // ------------------------------------------------------------------ detail view
 
+    /**
+     * The most common verbs in [lang] that have conjugation tables, most frequent first (Verb forms drill).
+     * Frequency is the English meaning's rank, so it's approximate.
+     */
+    suspend fun commonVerbs(lang: Lang, limit: Int): List<String> = withContext(Dispatchers.IO) {
+        val db = database.get()
+        db.rawQuery(
+            "SELECT t.word FROM translation t JOIN concept c ON c.id = t.concept_id " +
+                "WHERE t.lang = ? AND c.pos = 'verb' AND t.word NOT LIKE '% %' " +
+                "AND EXISTS (SELECT 1 FROM entry e JOIN form f ON f.entry_id = e.id WHERE e.lang = t.lang AND e.norm = t.norm AND e.pos = 'verb') " +
+                "GROUP BY t.word ORDER BY MIN(c.rank) LIMIT ?",
+            arrayOf(lang.code, (limit * 2).toString()),
+        ).use { c -> buildList { while (c.moveToNext()) add(c.getString(0)) } }
+            .distinctBy { TextNorm.normalize(it) }.take(limit)
+    }
+
+    /** All inflected forms of the verb [verb] in [lang] (its first verb entry), or empty. */
+    suspend fun verbForms(lang: Lang, verb: String): List<FormRow> = withContext(Dispatchers.IO) {
+        val db = database.get()
+        val id = db.rawQuery(
+            "SELECT e.id FROM entry e WHERE e.lang = ? AND e.norm = ? AND e.pos = 'verb' " +
+                "ORDER BY (e.word = ?) DESC, (SELECT COUNT(*) FROM form f WHERE f.entry_id = e.id) DESC LIMIT 1",
+            arrayOf(lang.code, TextNorm.normalize(verb), verb),
+        ).use { if (it.moveToFirst()) it.getLong(0) else null } ?: return@withContext emptyList()
+        db.rawQuery("SELECT form, IFNULL(tags,'') FROM form WHERE entry_id = ?", arrayOf(id.toString()))
+            .use { c -> buildList { while (c.moveToNext()) add(FormRow(c.getString(0), c.getString(1))) } }
+    }
+
     suspend fun detail(lang: Lang, word: String): DetailResult = withContext(Dispatchers.IO) {
         val db = database.get()
         val zh = if (lang == Lang.ZH) zhReadings(db, word) else emptyList()

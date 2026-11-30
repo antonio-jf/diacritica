@@ -70,6 +70,7 @@ object PolyIcons {
     val Archive = stroke("archive", "M4 5h16v4H4z", "M5 9v10h14V9", "M10 13h4")
     val Trash = stroke("trash", "M5 7h14", "M9 7V4h6v3", "M7 7l1 13h8l1-13")
     val Plus = stroke("plus", "M12 5v14", "M5 12h14")
+    val Minus = stroke("minus", "M5 12h14")
     val Bookmark = stroke("bookmark", "M7 4h10v16l-5-4-5 4z")
     val BookmarkFilled = stroke("bookmark-filled", "M7 4h10v16l-5-4-5 4z", filled = true)
     val Explain = stroke("explain", "M4 6h16", "M4 11h10", "M4 16h7", "M17 14l1 2 2 1-2 1-1 2-1-2-2-1 2-1z")
