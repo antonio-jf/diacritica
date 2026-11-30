@@ -50,15 +50,7 @@ class GrammarViewModel(private val c: AppContainer) : ViewModel() {
             c.tests.load()
             val attempts = c.tests.attempts.value.filter { it.status == AttemptStatus.REVIEWED && it.review != null }
             val (weak, lessons) = withContext(Dispatchers.IO) {
-                val mistakes = ArrayList<Mistake>()
-                // Rehearse rounds of the last 60 days (the trend compares two 30-day windows).
-                for (r in c.userDb.rehearseRounds().since(now - 2L * GrammarStats.WINDOW_DAYS * 24 * 3600 * 1000)) {
-                    val fb = runCatching { json.decodeFromString(ListSerializer(LangFeedback.serializer()), r.feedbackJson) }.getOrDefault(emptyList())
-                    fb.forEach { f -> f.errors.forEach { e -> mistakes += Mistake(f.lang, e.type, r.at, e.wrong, e.right, e.explanation) } }
-                }
-                for (a in attempts) a.review!!.answers.forEach { ar ->
-                    ar.errors.forEach { e -> mistakes += Mistake(ar.lang, e.type, a.submittedAt ?: a.startedAt, e.wrong, e.right, e.explanation) }
-                }
+                val mistakes = app.diacritica.grammar.MyMistakes.recent(c, now)
                 val lessons = attempts.flatMap { a ->
                     a.review!!.lessons.map { LessonEntry(it, a.id, a.title, a.submittedAt ?: a.startedAt, 1) }
                 } + runCatching { c.bookshelf.lessons { id -> c.stories.load(id)?.title(Lang.EN) } }.getOrDefault(emptyList()).map { (lesson, note, title) ->

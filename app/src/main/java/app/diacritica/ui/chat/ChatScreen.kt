@@ -121,6 +121,7 @@ fun ChatScreen(
                 else ModelAnswer(
                     m, making = st.making[m.id], error = st.makeErrors[m.id], canMake = !noKey,
                     onMake = { kind -> chat.make(m.id, kind) },
+                    onSaveExample = { i -> chat.saveExample(m.id, i) },
                     onOpen = { made ->
                         when (made.kind) {
                             Made.Kind.LESSON -> onOpenLesson(made.ref)
@@ -223,7 +224,7 @@ private fun UserBubble(m: ChatMessage) {
 @Composable
 private fun ModelAnswer(
     m: ChatMessage, making: Made.Kind?, error: String?, canMake: Boolean,
-    onMake: (Made.Kind) -> Unit, onOpen: (Made) -> Unit,
+    onMake: (Made.Kind) -> Unit, onOpen: (Made) -> Unit, onSaveExample: (Int) -> Unit = {},
 ) {
     val c = Diacritica.colors
     val clipboard = LocalClipboardManager.current
@@ -232,6 +233,7 @@ private fun ModelAnswer(
         Askable(source = "from your earlier answer") {
             Text(InlineMarkdown.render(m.text, c.ink), style = bodyStyle(size = 16.sp))
         }
+        if (m.examples.isNotEmpty()) Examples(m.examples, onSaveExample)
         // Lessons and tests already made from this answer.
         m.made.forEach { made ->
             Row(
@@ -374,6 +376,39 @@ private fun HistoryView(
                         )
                     }
                     PolyIconButton(PolyIcons.Trash, "Delete chat", { onDelete(t.id) }, tint = c.inkMuted)
+                }
+            }
+        }
+    }
+}
+
+/** The answer's example sentences, folded; each can go to Review (the English as the prompt). */
+@Composable
+private fun Examples(examples: List<app.diacritica.chat.Example>, onSave: (Int) -> Unit) {
+    val c = Diacritica.colors
+    var open by rememberSaveable { mutableStateOf(false) }
+    val saved = examples.count { it.saved }
+    Column(Modifier.padding(top = 6.dp)) {
+        Text(
+            (if (open) "▾ " else "▸ ") + "Examples (${examples.size})" + if (saved > 0) " · $saved in Review" else " · save to Review",
+            style = captionStyle(c.accent),
+            modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { open = !open }.padding(vertical = 8.dp),
+        )
+        if (open) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            examples.forEachIndexed { i, e ->
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(c.surface).padding(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(e.text, style = TextStyle(fontFamily = Diacritica.fonts.reading, fontSize = 16.sp, lineHeight = 22.sp, color = c.ink))
+                        Text("${e.lang.short} · ${e.translation}", style = captionStyle(c.inkMuted))
+                    }
+                    if (e.saved) Text("In Review", style = captionStyle(c.success), modifier = Modifier.padding(horizontal = 8.dp))
+                    else Text(
+                        "+ Review", style = captionStyle(c.accent),
+                        modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { onSave(i) }.padding(horizontal = 8.dp, vertical = 10.dp),
+                    )
                 }
             }
         }
