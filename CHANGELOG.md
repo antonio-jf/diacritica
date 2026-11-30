@@ -3,6 +3,9 @@
 ## Unreleased
 
 - Ask knows your weak points (from Rehearse and Tests mistakes, as in Grammar), so it can tell you what to work on and point out when an answer touches one. Example sentences in an answer are listed under it (*Examples*) and can be saved to Review one by one.
+- Drills (Home tile, can go in the bottom bar), offline:
+  - **Dictation:** hear a sentence at the level you choose, replay it normally or slowly, and type it. Checked on the phone with a word diff; Mandarin in characters or pinyin. See the translation and add it to Review.
+  - **Verb forms:** conjugate common verbs (or your own list) in FR, DE, IT or ES, for the tenses you pick. Pronouns are optional. Ends with a summary and *Practise the ones I missed*.
 - Reader: the ▶ language buttons in a sentence's bar turn into ■ while that sentence is being read; tap again to stop it (it used to start over).
 - Lesson of the day: the reminder line uses the app's own bell icon (a crossed-out bell when off) instead of the 🔔 emoji.
 - Ask sticks to languages: grammar, words, pronunciation, translation, and culture or etiquette tied to a language. Other questions get a one-line redirect. Make a lesson / Make a test only appear under answers about a grammar point (not under a word translation, spelling, culture or off-topic answer); if one doesn't fit anyway, it says so instead of writing an odd lesson.

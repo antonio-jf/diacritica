@@ -153,6 +153,27 @@ class SentenceRepository(private val context: Context, private val asset: String
         return SentenceGroup(id, level, texts)
     }
 
+    /**
+     * A random sentence in [lang] at difficulty [band] (Dictation), avoiding the last 30. Its other languages come
+     * along as translations.
+     */
+    suspend fun nextIn(band: Difficulty.Band, lang: Lang): SentenceGroup? = withContext(Dispatchers.IO) {
+        val d = get()
+        val avoid = recent.joinToString(",").ifEmpty { "-1" }
+        val has = "EXISTS (SELECT 1 FROM stext s WHERE s.group_id = g.id AND s.lang = ?)"
+        var id: Long? = null
+        for ((cond, args) in filters(d, band)) {
+            id = d.rawQuery(
+                "SELECT g.id FROM sgroup g WHERE $cond AND $has AND g.id NOT IN ($avoid) ORDER BY RANDOM() LIMIT 1",
+                (args + lang.code).toTypedArray(),
+            ).use { if (it.moveToFirst()) it.getLong(0) else null }
+            if (id != null) break
+        }
+        if (id == null) return@withContext null
+        recent.addLast(id); if (recent.size > 30) recent.removeFirst()
+        load(d, id)
+    }
+
     suspend fun count(): Int = withContext(Dispatchers.IO) {
         get().rawQuery("SELECT COUNT(*) FROM sgroup", null).use { if (it.moveToFirst()) it.getInt(0) else 0 }
     }
