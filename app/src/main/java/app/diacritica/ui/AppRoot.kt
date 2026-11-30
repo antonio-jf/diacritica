@@ -142,9 +142,9 @@ fun AppRoot(
         Column(Modifier.fillMaxSize().background(Diacritica.colors.ground).statusBarsPadding()) {
             Box(Modifier.weight(1f).imePadding()) {
               // "Say it": a sheet over any screen, to say a sentence aloud and see which words came through.
-              var sayIt by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Pair<Lang, String>?>(null) }
-              sayIt?.let { (l, text) -> app.diacritica.voice.SayItSheet(l, text, onDismiss = { sayIt = null }) }
-              val openSayIt: (Lang, String) -> Unit = androidx.compose.runtime.remember { { l: Lang, text: String -> sayIt = l to text } }
+              val sayIt = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Pair<Lang, String>?>(null) }
+              sayIt.value?.let { (l, text) -> app.diacritica.voice.SayItSheet(l, text, onDismiss = { sayIt.value = null }) }
+              val openSayIt: (Lang, String) -> Unit = androidx.compose.runtime.remember { { l: Lang, text: String -> sayIt.value = l to text } }
               androidx.compose.runtime.CompositionLocalProvider(
                   app.diacritica.ui.chat.LocalAsk provides ask, app.diacritica.voice.LocalSayIt provides openSayIt,
               ) {
