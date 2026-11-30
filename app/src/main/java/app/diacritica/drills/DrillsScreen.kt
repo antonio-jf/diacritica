@@ -157,6 +157,7 @@ private fun Setup(st: DrillsUi, vm: DrillsViewModel) {
 
 // ------------------------------------------------------------------------------------------- dictation
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DictationRound(st: DrillsUi, vm: DrillsViewModel) {
     val c = Diacritica.colors
@@ -186,8 +187,9 @@ private fun DictationRound(st: DrillsUi, vm: DrillsViewModel) {
             if (r.target != d.sentence) Text(r.target, style = captionStyle(c.inkMuted))
             r.note?.let { Text(it, style = captionStyle()) }
             d.translation?.let { (l, t) -> Text("${l.short}: $t", style = captionStyle(c.inkMuted)) }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 PolyButton(if (st.index + 1 >= st.total) "See results" else "Next", vm::next)
+                app.diacritica.voice.LocalSayIt.current?.let { say -> PolyButton("Say it", { say(d.lang, d.sentence) }, primary = false) }
                 d.translation?.let { (_, t) ->
                     if (!added) PolyButton("Add to Review", {
                         added = true

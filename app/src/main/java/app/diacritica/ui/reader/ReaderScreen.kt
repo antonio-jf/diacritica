@@ -561,6 +561,10 @@ private fun StoryView(
                     Spacer(Modifier.width(4.dp))
                     Text("Explain", color = c.accent)
                 }
+                // Say it: say the sentence (in the language you're learning) and see which words came through.
+                app.diacritica.voice.LocalSayIt.current?.let { say ->
+                    PolyIconButton(PolyIcons.Mic, "Say this sentence", onClick = { say(learning, env.text(idx, learning)) }, tint = c.accent)
+                }
                 // Ask: the chat, with this sentence quoted (in the language you're learning).
                 app.diacritica.ui.chat.LocalAsk.current?.let { ask ->
                     TextButton(onClick = { ask(env.text(idx, learning), "a Reader story") }) {

@@ -166,6 +166,10 @@ Wiktionary's translation tables have gaps (*trickster* has none at all). The dic
 
 Settings › Rehearse › Gemini shows each model as a card (what it's best for, speed and quality, free daily allowance): 3.5 Flash-Lite (recommended: about 500 free requests a day), 3.6 Flash and 3.8 Flash (sharper, about 20 a day), or any other model ID. When a model runs out of free requests for the day, the app switches to Flash-Lite until midnight Pacific time. A retired ID saved earlier (`gemini-3.5-flash`, which Google now forwards to 3.6 Flash and its small quota) is replaced by the default.
 
+## Say it
+
+Say a sentence aloud and see which of its words the phone understood: recognised words turn green, missed or misheard ones red, with what was heard below. *Listen* and *Slowly* play the sentence first. It's in the Reader's sentence bar (mic, in the language you're learning), next to Rehearse references, and after each Dictation sentence. It uses the phone's speech recognition (online, or offline with the language pack). For Mandarin it checks the words, not the tones, since recognition writes characters.
+
 ## Drills
 
 Home › Drills (can also go in the bottom bar), two offline exercises:

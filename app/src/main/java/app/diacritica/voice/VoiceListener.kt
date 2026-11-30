@@ -39,7 +39,11 @@ class VoiceListener(private val context: Context) {
     fun available(): Boolean = SpeechRecognizer.isRecognitionAvailable(context)
 
     /** Must be called on the main thread (SpeechRecognizer's rule). */
-    suspend fun listen(lang: Lang, preferOffline: Boolean, onPartial: (String) -> Unit, onLevel: (Float) -> Unit = {}): Heard {
+    suspend fun listen(
+        lang: Lang, preferOffline: Boolean, onPartial: (String) -> Unit, onLevel: (Float) -> Unit = {},
+        /** Silence that ends the answer: short for a word, longer for a sentence (pauses between words). */
+        silenceMs: Long = 1200L,
+    ): Heard {
         stop()
         val r = googleService?.let { runCatching { SpeechRecognizer.createSpeechRecognizer(context, it) }.getOrNull() }
             ?: SpeechRecognizer.createSpeechRecognizer(context)
@@ -52,8 +56,8 @@ class VoiceListener(private val context: Context) {
             .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, preferOffline)
             .putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
             // A single word is short: don't cut off too early, don't wait too long after.
-            .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1200L)
-            .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1000L)
+            .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, silenceMs)
+            .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, silenceMs - 200L)
         return try {
             suspendCancellableCoroutine { cont ->
                 r.setRecognitionListener(object : RecognitionListener {

@@ -123,6 +123,25 @@ object WordDiff {
         return out
     }
 
+    /**
+     * [diff] for listening and speaking checks: punctuation on its own ("。", "!" in French typography) counts as
+     * matched, and stray punctuation in the answer is dropped.
+     */
+    fun wordsOnly(answer: String, corrected: String): List<Segment> =
+        diff(answer, corrected).mapNotNull { s ->
+            when {
+                RuleChecker.loose(s.text).isNotEmpty() -> s
+                s.op == Op.REMOVED -> null
+                else -> s.copy(op = Op.SAME)
+            }
+        }
+
+    /** Words in a [wordsOnly] diff that count: (matched, total), punctuation left out. */
+    fun count(diff: List<Segment>): Pair<Int, Int> {
+        val words = diff.filter { RuleChecker.loose(it.text).isNotEmpty() }
+        return words.count { it.op == Op.SAME } to words.count { it.op != Op.REMOVED }.coerceAtLeast(1)
+    }
+
     /** Pairs of (learner word, corrected word) that differ, for accent-only errors. */
     fun changedPairs(answer: String, corrected: String): List<Pair<String, String>> {
         val a = tokens(answer); val b = tokens(corrected)
