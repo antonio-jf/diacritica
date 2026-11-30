@@ -580,7 +580,13 @@ private fun StoryView(
                 listOf(a, b).forEach { l ->
                     val on = speaking == vm.sentenceSpeechId(idx, l)
                     TextButton(onClick = { vm.toggleSentence(idx, l, env.text(idx, l)) }) {
-                        Text(if (on) "■ ${l.short}" else "▶ ${l.short}", color = c.accent)
+                        // Drawn icons, so ▶ and ■ come out the same size (the text glyphs don't).
+                        Icon(
+                            if (on) PolyIcons.Stop else PolyIcons.Play, contentDescription = if (on) "Stop" else "Play",
+                            tint = c.accent, modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(l.short, color = c.accent)
                     }
                 }
                 // Rehearse: pick the language the sentence is shown in (any language; missing ones are translated).
