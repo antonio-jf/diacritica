@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Grammar: Chinese characters in lessons (Overview, Full lessons, and every full lesson page) follow the *Chinese characters* size from Settings › Appearance, like the Reader and Books.
 - Grammar: remove lessons you don't need. Quick lessons in Overview have **Remove** (they stay hidden); full lessons have a bin in Full lessons (deleted). Both can be undone for a few seconds.
 - Look up selected text: select a word or short expression in Grammar lessons (quick and full), Rehearse feedback, Test reviews, Translate, explanations or Ask answers, and tap **Look up** in the pill: the word sheet opens right there (translations in your languages, listen, save, Dictionary ›), with *Ask about it* when the dictionary isn't enough. Longer selections keep Ask and Copy.
 - Reader: the sentence bar fits on one screen width again. Explain, Say it and Ask are icons; Rehearse this sentence, Add to Review and the sentence number moved under ⋯ (More).
