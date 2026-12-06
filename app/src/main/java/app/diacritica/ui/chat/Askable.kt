@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import app.diacritica.DiacriticaApp
@@ -94,6 +95,8 @@ fun Askable(source: String?, modifier: Modifier = Modifier, lang: Lang? = null, 
     var lookedUp by remember { mutableStateOf<String?>(null) }
     val realClipboard = LocalClipboardManager.current
     val clipboard = remember(realClipboard) { CapturingClipboard(realClipboard) }
+    val realClip = androidx.compose.ui.platform.LocalClipboard.current
+    val clip = remember(realClip) { app.diacritica.ui.books.CapturingClip(realClip) }
     val toolbar = remember { AskToolbar() }
     // Bumping this rebuilds the selection container, which drops the selection once an action is done.
     var epoch by remember { mutableIntStateOf(0) }
@@ -110,16 +113,20 @@ fun Askable(source: String?, modifier: Modifier = Modifier, lang: Lang? = null, 
             },
         )
     }
-    CompositionLocalProvider(LocalTextToolbar provides toolbar, LocalClipboardManager provides clipboard) {
+    CompositionLocalProvider(LocalTextToolbar provides toolbar, LocalClipboardManager provides clipboard, androidx.compose.ui.platform.LocalClipboard provides clip) {
         key(epoch) { SelectionContainer { content() } }
     }
     toolbar.request?.let { r ->
         val gap = with(LocalDensity.current) { 8.dp.roundToPx() }
         fun take(action: (String) -> Unit) {
-            val text = r.copy?.let { clipboard.capture(it) }?.trim()
+            val copy = r.copy ?: return
             toolbar.hide()
-            epoch++
-            if (!text.isNullOrEmpty()) action(text)
+            scope.launch {
+                val text = app.diacritica.ui.books.captureSelection(copy, clipboard, clip)?.trim()
+                // Only now drop the selection: the copy runs in its scope.
+                epoch++
+                if (!text.isNullOrEmpty()) action(text)
+            }
         }
         val actions = buildList {
             // The selection can't be read before an action is tapped (reading it ends the selection), so Look up
