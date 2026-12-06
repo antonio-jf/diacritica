@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Grammar: only example sentences use the larger *Chinese characters* size; explanations, patterns and titles stay at the normal text size.
 - Ask: the mic and the language you speak in are now inside the question box, at its end.
 - Grammar: pinyin in Mandarin lessons is colored by tone (explanations, examples and their readings, notes, practice), following Settings › Appearance › Color pinyin by tone.
 - Grammar: Chinese characters in lessons (Overview, Full lessons, and every full lesson page) follow the *Chinese characters* size from Settings › Appearance, like the Reader and Books.

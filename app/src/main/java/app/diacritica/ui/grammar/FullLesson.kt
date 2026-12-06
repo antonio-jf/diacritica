@@ -94,7 +94,9 @@ internal fun LessonExampleRow(e: LessonExample, lang: Lang?, onSpeak: (Lang, Str
     val style = TextStyle(fontFamily = Diacritica.fonts.reading, fontSize = 16.sp, color = c.ink, lineHeight = 22.sp)
     Row(verticalAlignment = Alignment.Top) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text(withTonedPinyin(InlineMarkdown.render(e.text, c.ink), lang), style = style)
+            // Example sentences get the Chinese characters size from Settings › Appearance (like the Reader);
+            // the explanations around them stay at the normal size.
+            app.diacritica.ui.theme.ReadingText { Text(withTonedPinyin(InlineMarkdown.render(e.text, c.ink), lang), style = style) }
             if (e.reading.isNotBlank()) app.diacritica.ui.components.PinyinText(e.reading, captionStyle(c.accent))
             if (e.translation.isNotBlank()) Text(e.translation, style = captionStyle())
             if (e.note.isNotBlank()) Text(withTonedPinyin(InlineMarkdown.render(e.note, c.inkMuted), lang), style = bodyStyle(c.inkMuted, 13.sp).copy(fontStyle = FontStyle.Italic))
@@ -106,8 +108,7 @@ internal fun LessonExampleRow(e: LessonExample, lang: Lang?, onSpeak: (Lang, Str
 /** A full lesson as its own page. */
 @Composable
 internal fun FullLessonPage(l: Lesson, onBack: () -> Unit, onSpeak: (Lang, String) -> Unit, onPractise: (Lesson) -> Unit) =
-    // Chinese characters at the size set in Settings › Appearance, like the Reader.
-    app.diacritica.ui.theme.ReadingText { FullLessonPageContent(l, onBack, onSpeak, onPractise) }
+    FullLessonPageContent(l, onBack, onSpeak, onPractise)
 
 @Composable
 private fun FullLessonPageContent(l: Lesson, onBack: () -> Unit, onSpeak: (Lang, String) -> Unit, onPractise: (Lesson) -> Unit) {
