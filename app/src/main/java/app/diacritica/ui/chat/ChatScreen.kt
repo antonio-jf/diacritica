@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -60,6 +61,7 @@ import app.diacritica.ui.components.Text
 import app.diacritica.ui.components.bodyStyle
 import app.diacritica.ui.components.captionStyle
 import app.diacritica.ui.theme.Diacritica
+import kotlinx.coroutines.launch
 
 /**
  * Ask: a chat with Gemini about grammar, words and phrases. Text selected anywhere in the app (or in another
@@ -97,8 +99,40 @@ fun ChatScreen(
         (if (st.busy) 1 else 0) + (if (st.error != null) 1 else 0)
     LaunchedEffect(itemCount) { if (itemCount > 0) list.animateScrollToItem(itemCount - 1) }
 
+    // Speak your question: in any of your languages (plus English and Spanish), chosen next to the mic.
+    val prefs = remember { (context.applicationContext as DiacriticaApp).container.drafts }
+    val micLangs = remember(settings.activeLanguages) { (listOf(Lang.EN, Lang.ES) + settings.activeLanguages).distinct() }
+    var micLang by remember { mutableStateOf(prefs.getString("ask_mic_lang", null)?.let { Lang.fromCode(it) }?.takeIf { it in micLangs } ?: Lang.EN) }
+    val listener = remember { app.diacritica.voice.VoiceListener(context) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var listening by remember { mutableStateOf(false) }
+    var listenJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    var micNote by remember { mutableStateOf<String?>(null) }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { listener.stop() } }
+    fun listen() {
+        listening = true; micNote = null
+        val before = input
+        fun joined(heard: String) = listOf(before, heard).filter { it.isNotBlank() }.joinToString(" ")
+        listenJob = scope.launch {
+            val heard = listener.listen(micLang, preferOffline = false, onPartial = { input = joined(it) }, silenceMs = 2_000L)
+            listening = false
+            heard.best?.let { input = joined(it) } ?: run { input = before; micNote = heard.error }
+        }
+    }
+    val askMic = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) listen() else micNote = "Diacritica needs the microphone to hear your question. You can type instead."
+    }
+    val onMic = {
+        if (listening) { listener.stop(); listenJob?.cancel(); listening = false }
+        else if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) listen()
+        else askMic.launch(android.Manifest.permission.RECORD_AUDIO)
+    }
+
+    // In a short window (split screen with the keyboard open) the header goes, so the box you type in stays visible.
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+    val compact = maxHeight < 320.dp
     Column(Modifier.fillMaxSize()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        if (!compact) Row(verticalAlignment = Alignment.CenterVertically) {
             if (onBack != null) PolyIconButton(PolyIcons.Back, "Back", onBack, tint = c.ink, modifier = Modifier.padding(start = 4.dp, top = 10.dp))
             ScreenHeader("Ask", Modifier.weight(1f)) {
                 if (st.past.isNotEmpty()) PolyIconButton(PolyIcons.History, "Earlier chats", { showHistory = true }, tint = c.inkMuted)
@@ -154,8 +188,13 @@ fun ChatScreen(
             value = input, onChange = { input = it },
             quote = st.pendingQuote, onClearQuote = chat::clearQuote,
             canSend = !st.busy && !noKey && (input.isNotBlank() || st.pendingQuote != null),
-            onSend = { chat.send(input); input = "" },
+            onSend = { if (listening) { listener.stop(); listenJob?.cancel(); listening = false }; chat.send(input); input = "" },
+            compact = compact,
+            mic = MicState(micLang, micLangs, listening, micNote),
+            onMic = onMic,
+            onMicLang = { l -> micLang = l; prefs.edit().putString("ask_mic_lang", l.code).apply() },
         )
+    }
     }
 }
 
@@ -287,11 +326,15 @@ private fun QuoteBlock(q: Quote, color: androidx.compose.ui.graphics.Color, maxL
     }
 }
 
+private class MicState(val lang: Lang, val langs: List<Lang>, val listening: Boolean, val note: String?)
+
 @Composable
 private fun Composer(
     value: String, onChange: (String) -> Unit,
     quote: Quote?, onClearQuote: () -> Unit,
     canSend: Boolean, onSend: () -> Unit,
+    compact: Boolean = false,
+    mic: MicState? = null, onMic: () -> Unit = {}, onMicLang: (Lang) -> Unit = {},
 ) {
     val c = Diacritica.colors
     val shape = RoundedCornerShape(Diacritica.shapes.field.coerceAtMost(18.dp))
@@ -301,18 +344,24 @@ private fun Composer(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.surface).padding(start = 12.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.weight(1f)) { QuoteBlock(q, c.ink, maxLines = 3) }
+                Box(Modifier.weight(1f)) { QuoteBlock(q, c.ink, maxLines = if (compact) 1 else 3) }
                 PolyIconButton(PolyIcons.Close, "Remove quote", onClearQuote, tint = c.inkMuted)
             }
         }
+        mic?.note?.let { Text(it, style = captionStyle(c.error)) }
         Row(verticalAlignment = Alignment.Bottom) {
+            if (mic != null) MicButton(mic, onMic, onMicLang)
             Box(
                 Modifier.weight(1f).clip(shape).background(c.surface)
                     .border(BorderStroke(if (Diacritica.tokens.heavyRules) 2.dp else 1.dp, if (Diacritica.tokens.heavyRules) c.rule else c.line), shape)
                     .padding(horizontal = 14.dp, vertical = 12.dp),
             ) {
                 if (value.isEmpty()) {
-                    Text(if (quote != null) "Ask about this (or just send to have it explained)" else "Ask about grammar, a word, a phrase…", style = bodyStyle(c.inkMuted, 16.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(when {
+                        mic?.listening == true -> "Listening (${mic.lang.englishName})…"
+                        quote != null -> "Ask about this (or just send to have it explained)"
+                        else -> "Ask about grammar, a word, a phrase…"
+                    }, style = bodyStyle(c.inkMuted, 16.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 BasicTextField(
                     value = value, onValueChange = onChange, maxLines = 6,
@@ -409,6 +458,38 @@ private fun Examples(examples: List<app.diacritica.chat.Example>, onSave: (Int) 
                         "+ Review", style = captionStyle(c.accent),
                         modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { onSave(i) }.padding(horizontal = 8.dp, vertical = 10.dp),
                     )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The mic and, under it, the language you'll speak in (tap to change): your question is typed into the box,
+ * so you can fix it before sending.
+ */
+@Composable
+private fun MicButton(mic: MicState, onMic: () -> Unit, onLang: (Lang) -> Unit) {
+    val c = Diacritica.colors
+    var menu by remember { mutableStateOf(false) }
+    Column(Modifier.padding(end = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).background(if (mic.listening) c.accent else c.accentSoft)
+                .clickable(onClickLabel = if (mic.listening) "Stop listening" else "Speak your question", onClick = onMic)
+                .semantics { contentDescription = if (mic.listening) "Stop listening" else "Speak your question in ${mic.lang.englishName}" },
+            contentAlignment = Alignment.Center,
+        ) {
+            androidx.compose.material3.Icon(PolyIcons.Mic, contentDescription = null, tint = if (mic.listening) c.onAccent else c.onAccentSoft, modifier = Modifier.size(22.dp))
+        }
+        Box {
+            Text(
+                mic.lang.short + " ▾", style = captionStyle(c.accent),
+                modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable(onClickLabel = "Language you speak") { menu = true }.padding(horizontal = 4.dp, vertical = 2.dp),
+            )
+            androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                Text("I'll speak in", style = captionStyle(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+                mic.langs.forEach { l ->
+                    app.diacritica.ui.components.ChoiceMenuItem(l.englishName, selected = l == mic.lang, onClick = { menu = false; onLang(l) })
                 }
             }
         }
