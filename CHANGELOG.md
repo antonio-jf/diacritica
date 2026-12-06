@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fix: selecting text (Grammar lessons, feedback, Translate, Ask…) showed no Look up / Ask / Copy pill; the selection ended at once and the text was copied. The pill stays now. Look up on a longer selection opens Ask with it quoted.
 - Grammar: only example sentences use the larger *Chinese characters* size; explanations, patterns and titles stay at the normal text size.
 - Ask: the mic and the language you speak in are now inside the question box, at its end.
 - Grammar: pinyin in Mandarin lessons is colored by tone (explanations, examples and their readings, notes, practice), following Settings › Appearance › Color pinyin by tone.

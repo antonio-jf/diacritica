@@ -11,7 +11,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -116,9 +115,6 @@ fun Askable(source: String?, modifier: Modifier = Modifier, lang: Lang? = null, 
     }
     toolbar.request?.let { r ->
         val gap = with(LocalDensity.current) { 8.dp.roundToPx() }
-        // What's selected, to offer Look up only for a word or short expression.
-        var selected by remember(r) { mutableStateOf<String?>(null) }
-        LaunchedEffect(r) { selected = r.copy?.let { clipboard.capture(it) }?.trim() }
         fun take(action: (String) -> Unit) {
             val text = r.copy?.let { clipboard.capture(it) }?.trim()
             toolbar.hide()
@@ -126,8 +122,12 @@ fun Askable(source: String?, modifier: Modifier = Modifier, lang: Lang? = null, 
             if (!text.isNullOrEmpty()) action(text)
         }
         val actions = buildList {
-            if (r.copy != null && lookup != null && selected?.let(::isLookupSized) == true) {
-                add(ToolbarAction(PolyIcons.Search, "Look up") { take { t -> lookedUp = t; lookup.open(t, lang) } })
+            // The selection can't be read before an action is tapped (reading it ends the selection), so Look up
+            // is always there: a word or short expression opens the word sheet, longer text goes to Ask.
+            if (r.copy != null && lookup != null) {
+                add(ToolbarAction(PolyIcons.Search, "Look up") {
+                    take { t -> if (isLookupSized(t) || ask == null) { lookedUp = t; lookup.open(t, lang) } else ask(t, source) }
+                })
             }
             if (r.copy != null && ask != null) add(ToolbarAction(PolyIcons.Chat, "Ask") { take { ask(it, source) } })
             if (r.copy != null) add(ToolbarAction(PolyIcons.Copy, "Copy") { take { clipboard.setReal(it) } })
