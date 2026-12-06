@@ -345,7 +345,11 @@ fun AppRoot(
             val offer by undo.offer.collectAsStateWithLifecycle()
             offer?.let { o -> UndoBar(o.message, onUndo = undo::undo, onDismiss = undo::dismiss) }
             // Reading a book: the whole screen is the page.
-            if (route?.startsWith("book/") != true) BottomNav(items = bar, current = current) {
+            // Hidden while the keyboard is up: it would sit under the keyboard and still take room from the
+            // screen (which matters most in split screen, where the window is short).
+            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+            val keyboard = androidx.compose.foundation.layout.WindowInsets.isImeVisible
+            if (route?.startsWith("book/") != true && !keyboard) BottomNav(items = bar, current = current) {
                 nav.goTo(it)
             }
         }
