@@ -326,7 +326,6 @@ private fun QuoteBlock(q: Quote, color: androidx.compose.ui.graphics.Color, maxL
     }
 }
 
-@Composable
 private class MicState(val lang: Lang, val langs: List<Lang>, val listening: Boolean, val note: String?)
 
 @Composable
