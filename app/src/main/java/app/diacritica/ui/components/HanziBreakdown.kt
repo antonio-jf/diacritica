@@ -39,6 +39,8 @@ fun HanziBreakdown(
     modifier: Modifier = Modifier,
     traditional: Boolean = false,
     onOpen: ((String) -> Unit)? = null,
+    /** Show the stroke order of each character below the list (Dictionary and the word sheet). */
+    strokeOrder: Boolean = false,
 ) {
     val app = LocalContext.current.applicationContext as DiacriticaApp
     var chars by remember(word) { mutableStateOf<List<DictionaryRepository.HanziInfo>>(emptyList()) }
@@ -71,5 +73,9 @@ fun HanziBreakdown(
                 )
             }
         }
+        if (strokeOrder) StrokeOrderSection(
+            chars.joinToString("") { if (traditional) it.traditional ?: it.char else it.char },
+            Modifier.padding(top = 10.dp),
+        )
     }
 }

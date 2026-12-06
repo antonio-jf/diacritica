@@ -2,6 +2,7 @@ package app.diacritica
 
 import app.diacritica.mybooks.Bookshelf
 import app.diacritica.chat.ChatSession
+import app.diacritica.data.StrokeData
 import app.diacritica.grammar.MyMistakes
 import app.diacritica.grammar.LessonLibrary
 import app.diacritica.grammar.DailyLessons
@@ -37,6 +38,8 @@ class AppContainer(app: Application) {
     val dictionary = DictionaryRepository(dictionaryDb, lazy { zhLexicon })
     val userDb = UserDatabase.create(app)
     val settings = SettingsRepository(app)
+    /** Stroke order of Chinese characters (bundled). */
+    val strokes by lazy { StrokeData(app) }
     val speaker = Speaker(app)
     val readAloud = ReadAloud(app, speaker)
     val undo = UndoManager()

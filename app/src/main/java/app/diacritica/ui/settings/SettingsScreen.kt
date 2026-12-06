@@ -272,7 +272,7 @@ fun SettingsScreen(
                     androidx.compose.material3.Switch(checked = auto, onCheckedChange = { auto = it; vm.updater.autoCheck = it })
                 }
                 Text(
-                    "Sources: Wiktionary (CC BY-SA), CC-CEDICT (CC BY-SA), Tatoeba (CC BY 2.0 FR), OPUS. Fonts: SIL Open Font License.",
+                    "Sources: Wiktionary (CC BY-SA), CC-CEDICT (CC BY-SA), Tatoeba (CC BY 2.0 FR), OPUS. Stroke order: Make Me a Hanzi (Arphic Public License). Fonts: SIL Open Font License.",
                     style = captionStyle(), modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
                 )
             }
