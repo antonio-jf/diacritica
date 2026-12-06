@@ -101,6 +101,8 @@ import app.diacritica.ui.reader.wordAt
 import app.diacritica.ui.theme.Diacritica
 import app.diacritica.ui.theme.Fonts
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import java.text.BreakIterator
 
 /** Reading one of your books: one chapter at a time, tap a word for the dictionary. */
@@ -123,6 +125,9 @@ fun BookReaderScreen(
     // The normal Android selection, with the app's own toolbar (see BookSelection.kt).
     val realClipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     val clipboard = remember(realClipboard) { CapturingClipboard(realClipboard) }
+    val realClip = androidx.compose.ui.platform.LocalClipboard.current
+    val clip = remember(realClip) { CapturingClip(realClip) }
+    val selectionScope = rememberCoroutineScope()
     val toolbar = remember { SelectionToolbar() }
     val selecting = toolbar.request != null
     var notesOpen by remember { mutableStateOf(false) }
@@ -254,6 +259,7 @@ fun BookReaderScreen(
         androidx.compose.runtime.CompositionLocalProvider(
             androidx.compose.ui.platform.LocalTextToolbar provides toolbar,
             androidx.compose.ui.platform.LocalClipboardManager provides clipboard,
+            androidx.compose.ui.platform.LocalClipboard provides clip,
         ) { androidx.compose.runtime.key(selectionEpoch) { androidx.compose.foundation.text.selection.SelectionContainer {
         LazyColumn(
             Modifier.fillMaxSize().graphicsLayer {
@@ -287,9 +293,12 @@ fun BookReaderScreen(
         toolbar.request?.let { r ->
             val gap = with(density) { 8.dp.roundToPx() }
             fun take(action: (String) -> Unit) {
-                val text = r.copy?.let { clipboard.capture(it) }?.trim()
+                val copy = r.copy ?: return
                 toolbar.hide()
-                if (!text.isNullOrEmpty()) action(text)
+                selectionScope.launch {
+                    val text = captureSelection(copy, clipboard, clip)?.trim()
+                    if (!text.isNullOrEmpty()) action(text)
+                }
             }
             val source = "From “${book.title}”"
             val ask = app.diacritica.ui.chat.LocalAsk.current

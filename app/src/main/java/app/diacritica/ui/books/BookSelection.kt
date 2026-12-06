@@ -64,6 +64,37 @@ internal class CapturingClipboard(private val real: ClipboardManager) : Clipboar
     fun setReal(text: String) = real.setText(AnnotatedString(text))
 }
 
+/**
+ * The same as [CapturingClipboard] for Compose's newer clipboard ([androidx.compose.ui.platform.LocalClipboard]),
+ * which text selection uses to copy: asynchronously, so [expect] returns what the next copy will hold.
+ */
+internal class CapturingClip(private val real: androidx.compose.ui.platform.Clipboard) : androidx.compose.ui.platform.Clipboard {
+    @Volatile private var waiting: kotlinx.coroutines.CompletableDeferred<String?>? = null
+
+    override val nativeClipboard get() = real.nativeClipboard
+    override suspend fun getClipEntry() = real.getClipEntry()
+    override suspend fun setClipEntry(clipEntry: androidx.compose.ui.platform.ClipEntry?) {
+        val w = waiting
+        if (w == null) { real.setClipEntry(clipEntry); return }
+        waiting = null
+        w.complete(clipEntry?.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString())
+    }
+
+    fun expect(): kotlinx.coroutines.CompletableDeferred<String?> = kotlinx.coroutines.CompletableDeferred<String?>().also { waiting = it }
+    fun stop() { waiting = null }
+}
+
+/**
+ * Runs the selection's copy action and returns the text it would have copied, without touching the real
+ * clipboard, whichever clipboard API the selection uses. Null if nothing came (after about a second).
+ */
+internal suspend fun captureSelection(copy: () -> Unit, old: CapturingClipboard, new: CapturingClip): String? {
+    val pending = new.expect()
+    val now = old.capture(copy)
+    if (!now.isNullOrEmpty()) { new.stop(); return now }
+    return kotlinx.coroutines.withTimeoutOrNull(1_500) { pending.await() }.also { new.stop() }
+}
+
 /** Where the selection is on screen and how to copy it; null while nothing is selected. */
 internal class SelectionRequest(val rect: Rect, val copy: (() -> Unit)?)
 
