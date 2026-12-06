@@ -309,7 +309,7 @@ Reading:
 
 ## Backup & restore
 
-Settings › Backup & restore writes one `.zip` with the user database (saved words, history, Review cards and logs, Rehearse archive, stories), all settings including the Gemini key, and the log of downloaded words. Restore replaces the app's data with the backup and restarts the app. Keep backups private: they contain your API key.
+Settings › Backup & restore writes one `.zip` with the user database (saved words, history, Review cards and logs, Rehearse archive, stories), all settings including the Gemini key, and the log of downloaded words. Restore replaces the app's data with the backup and restarts the app. Theme and every other setting come from the backup, except **text size** and **Chinese characters size**, which stay as they are on the phone you restore on (they depend on the screen). Keep backups private: they contain your API key.
 
 **Moving data from the old ID (`com.polyglot.dict`).** In `app/build.gradle.kts` set `legacyId = true` and Run: this updates the old app and gives it Backup. Back up, set `legacyId = false`, Run, then Restore in Diacritica. Afterwards the old app can be uninstalled.
 
