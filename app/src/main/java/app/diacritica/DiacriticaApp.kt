@@ -55,7 +55,7 @@ class AppContainer(app: Application) {
     val packs = PackManager(app, dictionaryDb, sentences, corpora, books)
     val gemini = GeminiClient()
     val stories = StoryRepository(userDb, gemini)
-    val backup = BackupManager(app, userDb)
+    val backup = BackupManager(app, userDb, settings)
     val autoBackup = AutoBackup(app)
     val tests = TestStore(app)
     val lessons by lazy { LessonLibrary(bookshelf, gemini, settings) { online.isOnline() } }
@@ -79,6 +79,8 @@ class DiacriticaApp : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        // After a restore: this phone's text sizes, not the backup's (quick, and only right after a restore).
+        runCatching { kotlinx.coroutines.runBlocking { container.settings.applyDeviceOnly() } }
         // Re-register the daily backup (no-op if already scheduled or no folder chosen).
         runCatching { container.autoBackup.schedule() }
         runCatching { DailyNotifier.schedule(this) }

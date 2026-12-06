@@ -234,7 +234,7 @@ fun SettingsScreen(
                 LinkRow("Back up…", "One file with your words, progress, archive and settings") {
                     backupTarget.launch("diacritica-backup-${java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())}.zip")
                 }
-                LinkRow("Restore…", "Replaces everything in the app, then restarts it") { confirmRestore = true }
+                LinkRow("Restore…", "Replaces everything in the app (but this phone's text sizes), then restarts it") { confirmRestore = true }
                 // ---- Automatic backup
                 val backupStatus by vm.autoBackup.status.collectAsStateWithLifecycle()
                 Text("Automatic backup", style = captionStyle(), modifier = Modifier.padding(start = 20.dp, top = 14.dp, bottom = 4.dp))

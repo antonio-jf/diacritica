@@ -167,6 +167,8 @@ data class AppSettings(
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
 class SettingsRepository(private val context: Context) {
+    private companion object { const val DEVICE_ONLY = "device_only_settings" }
+
     private object K {
         val onboarded = booleanPreferencesKey("onboarded")
         val theme = stringPreferencesKey("theme")
@@ -317,6 +319,28 @@ class SettingsRepository(private val context: Context) {
     suspend fun setSavedThemes(v: List<SavedTheme>) = context.dataStore.edit { it[K.savedThemes] = SavedTheme.encodeAll(v) }
     suspend fun setMode(v: ThemeMode) = context.dataStore.edit { it[K.mode] = v.name }
     suspend fun setAccent(v: AccentChoice) = context.dataStore.edit { it[K.accent] = v.name }
+    /**
+     * Settings that belong to this phone, not to you: text size and Chinese characters size. A restored backup
+     * would bring the other phone's; [keepDeviceOnly] notes this phone's before a restore, and
+     * [applyDeviceOnly] (at the next start) puts them back.
+     */
+    suspend fun keepDeviceOnly() {
+        val s = settings.first()
+        context.getSharedPreferences(DEVICE_ONLY, Context.MODE_PRIVATE).edit()
+            .putFloat("text_scale", s.textScale).putFloat("han_scale", s.hanScale).putBoolean("pending", true).commit()
+    }
+
+    /** After a restore: this phone's text sizes again (see [keepDeviceOnly]). */
+    suspend fun applyDeviceOnly() {
+        val p = context.getSharedPreferences(DEVICE_ONLY, Context.MODE_PRIVATE)
+        if (!p.getBoolean("pending", false)) return
+        context.dataStore.edit {
+            if (p.contains("text_scale")) it[K.textScale] = p.getFloat("text_scale", 1f)
+            if (p.contains("han_scale")) it[K.hanScale] = p.getFloat("han_scale", 1.15f)
+        }
+        p.edit().putBoolean("pending", false).apply()
+    }
+
     suspend fun setTextScale(v: Float) = context.dataStore.edit { it[K.textScale] = v }
     suspend fun setHanScale(v: Float) = context.dataStore.edit { it[K.hanScale] = v }
     suspend fun setLanguageColors(v: Boolean) = context.dataStore.edit { it[K.languageColors] = v }
