@@ -466,6 +466,8 @@ internal fun LessonCard(
     startOpen: Boolean = true,
     library: app.diacritica.grammar.LessonLibrary? = null,
     onOpenFull: ((Lesson) -> Unit)? = null,
+    /** Removes the lesson from the list it's in (Grammar › Overview). */
+    onRemove: (() -> Unit)? = null,
 ) {
     val c = Diacritica.colors
     val shape = RoundedCornerShape(Diacritica.shapes.card.coerceIn(8.dp, 14.dp))
@@ -485,16 +487,21 @@ internal fun LessonCard(
         }
         source?.let { Text(it + if (full != null) " · full lesson ready" else "", style = captionStyle()) }
         if (!open) return@Column
-        if (lesson.why.isNotBlank()) Text(lesson.why, style = captionStyle(c.accent))
-        Text(InlineMarkdown.render(lesson.explanation, c.ink), style = bodyStyle(size = 15.sp))
-        if (lesson.examples.isNotEmpty()) {
-            Gap(2.dp)
-            lesson.examples.forEach { app.diacritica.ui.grammar.LessonExampleRow(it, lesson.lang, onSpeak) }
-        }
-        if (lesson.practice.isNotEmpty()) {
-            Gap(2.dp)
-            SectionLabel("Try these")
-            lesson.practice.forEach { p -> Text("• $p", style = bodyStyle(size = 14.sp)) }
+        // Select a word to look it up, or any part to ask about it.
+        app.diacritica.ui.chat.Askable("the lesson “${lesson.title}”") {
+          Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (lesson.why.isNotBlank()) Text(lesson.why, style = captionStyle(c.accent))
+            Text(InlineMarkdown.render(lesson.explanation, c.ink), style = bodyStyle(size = 15.sp))
+            if (lesson.examples.isNotEmpty()) {
+                Gap(2.dp)
+                lesson.examples.forEach { app.diacritica.ui.grammar.LessonExampleRow(it, lesson.lang, onSpeak) }
+            }
+            if (lesson.practice.isNotEmpty()) {
+                Gap(2.dp)
+                SectionLabel("Try these")
+                lesson.practice.forEach { p -> Text("• $p", style = bodyStyle(size = 14.sp)) }
+            }
+          }
         }
         Gap(4.dp)
         androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -504,6 +511,7 @@ internal fun LessonCard(
                 library != null && full == null ->
                     PolyButton(if (writing) "Writing the full lesson…" else "Write full lesson", { library.write(lesson) }, enabled = !writing)
             }
+            if (onRemove != null) PolyButton("Remove", onRemove, primary = false)
         }
         error?.let { Text(it, style = captionStyle(c.error)) }
     }

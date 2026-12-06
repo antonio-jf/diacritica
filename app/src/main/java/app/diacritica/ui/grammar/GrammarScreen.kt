@@ -97,6 +97,8 @@ fun GrammarScreen(
         return
     }
 
+    // Chinese characters at the size set in Settings › Appearance, like the Reader.
+    app.diacritica.ui.theme.ReadingText {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             PolyIconButton(PolyIcons.Back, "Back", onBack, tint = c.ink, modifier = Modifier.padding(start = 4.dp, top = 10.dp))
@@ -133,7 +135,7 @@ fun GrammarScreen(
                         )
                     }
                 }
-                list.forEach { (key, l) -> FullLessonRow(l) { openKey = key } }
+                list.forEach { (key, l) -> FullLessonRow(l, onOpen = { openKey = key }, onDelete = { vm.deleteFull(key) }) }
                 return@Column
             }
 
@@ -176,6 +178,7 @@ fun GrammarScreen(
             }
         }
     }
+    }
 }
 
 @Composable
@@ -187,6 +190,7 @@ private fun LessonRow(e: LessonEntry, vm: GrammarViewModel, onPractiseLesson: (L
         startOpen = false,
         library = vm.lessons,
         onOpenFull = onOpenFull,
+        onRemove = { vm.hideLesson(e.lesson) },
     )
 }
 

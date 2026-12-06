@@ -189,6 +189,7 @@ Home › Drills (can also go in the bottom bar), two offline exercises:
 
 Home › Ask (can also go in the bottom bar) is a chat with Gemini (your key) for language questions: grammar, a word, the difference between two expressions, whether a sentence you wrote is right. Answers come in the language you ask in, with the rule named and short examples; Mandarin gets pinyin.
 
+- **Look up a word:** select a word or short expression in the same places (Grammar lessons included) and tap **Look up**: the word sheet opens over the page, with the translations in your languages, listen, save, *Dictionary ›* and *Ask about it*.
 - **Ask about a piece of text:** long-press and select text in Books, Rehearse feedback, Test reviews, full lessons, Translate results or an explanation (Reader and Books), then tap **Ask** next to Copy. Ask opens with the text quoted above the box; type your question, or just send to have it explained. In the Reader, tap a sentence and then **Ask** in its bar.
 - **From other apps:** select text in Chrome, Kindle or anywhere else and pick *Ask Diacritica* in the selection menu.
 - **Knows your weak points:** Ask sees the weak points from Grammar (mistakes in Rehearse and Tests over the last 30 days), so *What should I work on?* or *How am I doing in German?* gets an answer about you. It mentions them only when relevant.
@@ -205,7 +206,7 @@ Home › Grammar (also linked from Tests) gathers what you keep getting wrong:
 - **Weak points:** mistake types per language from Gemini-checked Rehearse rounds and reviewed tests, worst first (mistakes in the last 30 days, then overall), with the trend against the 30 days before and your latest example. A type that happened only once is left out. The top three are marked *Recommended next*.
 - **Practice test:** Gemini writes six new sentences aimed at that point, based on your own mistakes, and opens them as a test (reviewed like any other, so it feeds back into this page).
 - **Rehearse:** switches Rehearse to Grammar focus on the matching structure (German cases, subjunctive, 了/过…).
-- **Your lessons:** every lesson from your test reviews, newest first; the same lesson from several tests appears once with a count. Each can be practised as a mini test.
+- **Your lessons:** every lesson from your test reviews, newest first; the same lesson from several tests appears once with a count. Each can be practised as a mini test, or removed with **Remove** (hidden from then on; Undo brings it back). Full lessons have a bin in Full lessons (deleted, with Undo). Select a word in any lesson and tap **Look up** for the word sheet, or **Ask** to ask about it.
 
 ## Reader: forms and pinyin
 

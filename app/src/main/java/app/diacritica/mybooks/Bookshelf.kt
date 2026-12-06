@@ -60,6 +60,7 @@ class Bookshelf(private val context: Context, private val detect: suspend (Strin
      */
     suspend fun fullLessons(): List<FullLesson> = dao.fullLessons()
     suspend fun saveFullLesson(key: String, json: String) = dao.saveFullLesson(FullLesson(key, json))
+    suspend fun deleteFullLesson(key: String) = dao.deleteFullLesson(key)
 
     suspend fun lessons(storyTitle: suspend (Long) -> String? = { null }): List<Triple<app.diacritica.tests.Lesson, BookNote, String>> {
         val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }

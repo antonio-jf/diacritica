@@ -99,6 +99,20 @@ class LessonLibrary(
         }
     }
 
+    /** Deletes a full lesson; returns it (for Undo). */
+    fun delete(key: String): Lesson? {
+        val l = _full.value[key] ?: return null
+        _full.update { it - key }
+        scope.launch { runCatching { bookshelf.deleteFullLesson(key) } }
+        return l
+    }
+
+    /** Puts back a full lesson removed with [delete]. */
+    fun restore(key: String, l: Lesson) {
+        _full.update { it + (key to l) }
+        scope.launch { runCatching { bookshelf.saveFullLesson(key, json.encodeToString(Lesson.serializer(), l)) } }
+    }
+
     /** The lesson to show: the full one if it has been written. */
     fun shown(l: Lesson): Lesson = _full.value[LessonWriter.key(l)] ?: l
 

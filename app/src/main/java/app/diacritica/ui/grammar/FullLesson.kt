@@ -70,7 +70,7 @@ internal fun GrammarTabs(tabs: List<String>, selected: Int, onSelect: (Int) -> U
 
 /** One full lesson in the Full lessons list: title and the start of its overview. */
 @Composable
-internal fun FullLessonRow(l: Lesson, onOpen: () -> Unit) {
+internal fun FullLessonRow(l: Lesson, onOpen: () -> Unit, onDelete: (() -> Unit)? = null) {
     val c = Diacritica.colors
     val shape = RoundedCornerShape(Diacritica.shapes.card.coerceIn(8.dp, 14.dp))
     Row(
@@ -82,7 +82,8 @@ internal fun FullLessonRow(l: Lesson, onOpen: () -> Unit) {
             Text(l.title, style = titleStyle().copy(fontSize = 16.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(InlineMarkdown.render(l.explanation).text, style = captionStyle(), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-        Text("›", style = titleStyle().copy(fontSize = 20.sp, color = c.inkMuted), modifier = Modifier.padding(start = 8.dp))
+        if (onDelete != null) PolyIconButton(PolyIcons.Trash, "Delete lesson", onDelete, tint = c.inkMuted)
+        else Text("›", style = titleStyle().copy(fontSize = 20.sp, color = c.inkMuted), modifier = Modifier.padding(start = 8.dp))
     }
 }
 
@@ -103,7 +104,12 @@ internal fun LessonExampleRow(e: LessonExample, lang: Lang?, onSpeak: (Lang, Str
 
 /** A full lesson as its own page. */
 @Composable
-internal fun FullLessonPage(l: Lesson, onBack: () -> Unit, onSpeak: (Lang, String) -> Unit, onPractise: (Lesson) -> Unit) {
+internal fun FullLessonPage(l: Lesson, onBack: () -> Unit, onSpeak: (Lang, String) -> Unit, onPractise: (Lesson) -> Unit) =
+    // Chinese characters at the size set in Settings › Appearance, like the Reader.
+    app.diacritica.ui.theme.ReadingText { FullLessonPageContent(l, onBack, onSpeak, onPractise) }
+
+@Composable
+private fun FullLessonPageContent(l: Lesson, onBack: () -> Unit, onSpeak: (Lang, String) -> Unit, onPractise: (Lesson) -> Unit) {
     val c = Diacritica.colors
     val pad = Diacritica.spacing.screen
     Column(Modifier.fillMaxSize().background(c.ground).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp)) {

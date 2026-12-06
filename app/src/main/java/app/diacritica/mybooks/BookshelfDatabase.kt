@@ -149,6 +149,9 @@ interface BookshelfDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun saveFullLesson(l: FullLesson)
 
+    @Query("DELETE FROM lesson_full WHERE `key` = :key")
+    suspend fun deleteFullLesson(key: String)
+
     @Query("SELECT * FROM book WHERE openedAt IS NOT NULL")
     suspend fun openedBooks(): List<MyBook>
 
