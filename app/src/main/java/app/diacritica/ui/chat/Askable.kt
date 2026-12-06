@@ -11,7 +11,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import app.diacritica.DiacriticaApp
+import app.diacritica.data.Lang
+import app.diacritica.ui.components.PolyButton
+import app.diacritica.ui.components.WordLookup
+import app.diacritica.ui.components.WordLookupSheet
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalDensity
@@ -32,6 +41,17 @@ import app.diacritica.ui.components.PolyIcons
  * (the word sheet over other apps).
  */
 val LocalAsk = staticCompositionLocalOf<((text: String, source: String?) -> Unit)?> { null }
+
+/** Opens a word in the Dictionary (from the word sheet's "Dictionary ›"). Provided by the app's root. */
+val LocalOpenWord = staticCompositionLocalOf<((Lang, String) -> Unit)?> { null }
+
+/** A selection short enough to look up as a word or expression (longer text goes to Ask). */
+internal fun isLookupSized(text: String): Boolean {
+    val t = text.trim()
+    if (t.isEmpty() || t.length > 40) return false
+    val han = t.count { Character.UnicodeScript.of(it.code) == Character.UnicodeScript.HAN }
+    return if (han > 0) han <= 8 else t.split(Regex("\\s+")).size <= 4
+}
 
 private class AskRequest(val rect: Rect, val copy: (() -> Unit)?, val selectAll: (() -> Unit)?)
 
@@ -56,13 +76,23 @@ private class AskToolbar : TextToolbar {
 }
 
 /**
- * Makes the text in [content] selectable (long-press, drag the handles), with **Ask** next to Copy: it opens
- * the Ask chat with the selection quoted. [source] says where it came from ("Rehearse feedback"…), for Gemini.
- * Only for read-only text: text fields keep the system menu. [content] should be one element (a Column…).
+ * Makes the text in [content] selectable (long-press, drag the handles), with **Look up** (a word or short
+ * expression: the dictionary's word sheet, right here) and **Ask** (the Ask chat with the selection quoted) next
+ * to Copy. [source] says where it came from ("Rehearse feedback"…), for Gemini; [lang] is the text's language
+ * when known (otherwise it's detected). Only for read-only text: text fields keep the system menu. [content]
+ * should be one element (a Column…).
  */
 @Composable
-fun Askable(source: String?, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun Askable(source: String?, modifier: Modifier = Modifier, lang: Lang? = null, content: @Composable () -> Unit) {
     val ask = LocalAsk.current
+    val openWord = LocalOpenWord.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val lookup = remember {
+        (context.applicationContext as? DiacriticaApp)?.container?.let { WordLookup(it, scope, source = "Selection") }
+    }
+    // The word sheet for "Look up", with a way on to Ask when the dictionary isn't enough.
+    var lookedUp by remember { mutableStateOf<String?>(null) }
     val realClipboard = LocalClipboardManager.current
     val clipboard = remember(realClipboard) { CapturingClipboard(realClipboard) }
     val toolbar = remember { AskToolbar() }
@@ -70,11 +100,25 @@ fun Askable(source: String?, modifier: Modifier = Modifier, content: @Composable
     var epoch by remember { mutableIntStateOf(0) }
     // A Box, so the (zero-size) popup doesn't take a slot in the parent's spacing.
     Box(modifier) {
+    // Composed only while a word is open (the sheet watches your saved words).
+    val openNow = lookup?.word?.collectAsState()?.value != null
+    if (openNow) lookup?.let { l ->
+        WordLookupSheet(
+            l, onOpenDictionary = openWord,
+            extraActions = {
+                val text = lookedUp
+                if (ask != null && text != null) PolyButton("Ask about it", { l.dismiss(); ask(text, source) }, primary = false)
+            },
+        )
+    }
     CompositionLocalProvider(LocalTextToolbar provides toolbar, LocalClipboardManager provides clipboard) {
         key(epoch) { SelectionContainer { content() } }
     }
     toolbar.request?.let { r ->
         val gap = with(LocalDensity.current) { 8.dp.roundToPx() }
+        // What's selected, to offer Look up only for a word or short expression.
+        var selected by remember(r) { mutableStateOf<String?>(null) }
+        LaunchedEffect(r) { selected = r.copy?.let { clipboard.capture(it) }?.trim() }
         fun take(action: (String) -> Unit) {
             val text = r.copy?.let { clipboard.capture(it) }?.trim()
             toolbar.hide()
@@ -82,6 +126,9 @@ fun Askable(source: String?, modifier: Modifier = Modifier, content: @Composable
             if (!text.isNullOrEmpty()) action(text)
         }
         val actions = buildList {
+            if (r.copy != null && lookup != null && selected?.let(::isLookupSized) == true) {
+                add(ToolbarAction(PolyIcons.Search, "Look up") { take { t -> lookedUp = t; lookup.open(t, lang) } })
+            }
             if (r.copy != null && ask != null) add(ToolbarAction(PolyIcons.Chat, "Ask") { take { ask(it, source) } })
             if (r.copy != null) add(ToolbarAction(PolyIcons.Copy, "Copy") { take { clipboard.setReal(it) } })
             r.selectAll?.let { all -> add(ToolbarAction(PolyIcons.Explain, "Select all") { all() }) }

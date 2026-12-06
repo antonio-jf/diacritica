@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Look up selected text: select a word or short expression in Grammar lessons (quick and full), Rehearse feedback, Test reviews, Translate, explanations or Ask answers, and tap **Look up** in the pill: the word sheet opens right there (translations in your languages, listen, save, Dictionary ›), with *Ask about it* when the dictionary isn't enough. Longer selections keep Ask and Copy.
 - Reader: the sentence bar fits on one screen width again. Explain, Say it and Ask are icons; Rehearse this sentence, Add to Review and the sentence number moved under ⋯ (More).
 - Reader: the play and stop buttons in the sentence bar are drawn icons of the same size (the ■ character came out much smaller than ▶).
 - Role-play (Home tile, can go in the bottom bar): act out a scene (restaurant, flat viewing, doctor, hotel, directions, market, station, party, interview, returning something, or your own) with Gemini playing the other person, at your level. Speak or type; their lines are read aloud, with Translate and pinyin; *Not sure what to say?* suggests a line. Finish for a summary, corrections and useful phrases, all savable to Review.

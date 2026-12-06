@@ -189,6 +189,7 @@ Home › Drills (can also go in the bottom bar), two offline exercises:
 
 Home › Ask (can also go in the bottom bar) is a chat with Gemini (your key) for language questions: grammar, a word, the difference between two expressions, whether a sentence you wrote is right. Answers come in the language you ask in, with the rule named and short examples; Mandarin gets pinyin.
 
+- **Look up a word:** select a word or short expression in the same places (Grammar lessons included) and tap **Look up**: the word sheet opens over the page, with the translations in your languages, listen, save, *Dictionary ›* and *Ask about it*.
 - **Ask about a piece of text:** long-press and select text in Books, Rehearse feedback, Test reviews, full lessons, Translate results or an explanation (Reader and Books), then tap **Ask** next to Copy. Ask opens with the text quoted above the box; type your question, or just send to have it explained. In the Reader, tap a sentence and then **Ask** in its bar.
 - **From other apps:** select text in Chrome, Kindle or anywhere else and pick *Ask Diacritica* in the selection menu.
 - **Knows your weak points:** Ask sees the weak points from Grammar (mistakes in Rehearse and Tests over the last 30 days), so *What should I work on?* or *How am I doing in German?* gets an answer about you. It mentions them only when relevant.

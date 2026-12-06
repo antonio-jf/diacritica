@@ -146,8 +146,10 @@ fun AppRoot(
               val sayIt = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Pair<Lang, String>?>(null) }
               sayIt.value?.let { (l, text) -> app.diacritica.voice.SayItSheet(l, text, onDismiss = { sayIt.value = null }) }
               val openSayIt: (Lang, String) -> Unit = androidx.compose.runtime.remember { { l: Lang, text: String -> sayIt.value = l to text } }
+              val openWord: (Lang, String) -> Unit = androidx.compose.runtime.remember(nav) { { l: Lang, w: String -> dictVm.lookUp(w, l); nav.goTo(Tab.DICTIONARY) } }
               androidx.compose.runtime.CompositionLocalProvider(
                   app.diacritica.ui.chat.LocalAsk provides ask, app.diacritica.voice.LocalSayIt provides openSayIt,
+                  app.diacritica.ui.chat.LocalOpenWord provides openWord,
               ) {
                 val openWord: (Lang, String) -> Unit = { l, w -> nav.navigate("detail/${l.code}/${Uri.encode(w)}") }
                 NavHost(nav, startDestination = Tab.HOME.route) {
