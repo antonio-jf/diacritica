@@ -47,7 +47,7 @@ class GrammarViewModel(private val c: AppContainer) : ViewModel() {
     private fun hidden(): Set<String> = c.drafts.getStringSet(K_HIDDEN, emptySet()).orEmpty()
 
     /** Removes a quick lesson from Overview (it can come back with Undo). */
-    fun hideLesson(l: Lesson) {
+    fun hideLesson(l: app.diacritica.tests.Lesson) {
         val key = app.diacritica.grammar.LessonWriter.key(l)
         c.drafts.edit().putStringSet(K_HIDDEN, hidden() + key).apply()
         val before = _state.value.lessons
