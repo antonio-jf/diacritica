@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Ask: a mic next to the question box. Speak your question in English, Spanish or any of your languages (pick it under the mic); it's typed into the box so you can fix it before sending.
+- Split screen: the bottom bar hides while the keyboard is open, and Ask drops its header in a short window, so the box you type in stays visible.
 - Reader: the sentence bar fits on one screen width again. Explain, Say it and Ask are icons; Rehearse this sentence, Add to Review and the sentence number moved under ⋯ (More).
 - Reader: the play and stop buttons in the sentence bar are drawn icons of the same size (the ■ character came out much smaller than ▶).
 - Role-play (Home tile, can go in the bottom bar): act out a scene (restaurant, flat viewing, doctor, hotel, directions, market, station, party, interview, returning something, or your own) with Gemini playing the other person, at your level. Speak or type; their lines are read aloud, with Translate and pinyin; *Not sure what to say?* suggests a line. Finish for a summary, corrections and useful phrases, all savable to Review.
