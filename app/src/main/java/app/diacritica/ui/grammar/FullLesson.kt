@@ -46,6 +46,7 @@ import app.diacritica.ui.components.LangBadge
 import app.diacritica.ui.components.PolyButton
 import app.diacritica.ui.components.PolyIconButton
 import app.diacritica.ui.components.PolyIcons
+import app.diacritica.ui.components.withTonedPinyin
 import app.diacritica.ui.components.SectionLabel
 import app.diacritica.ui.components.Text
 import app.diacritica.ui.components.bodyStyle
@@ -93,10 +94,10 @@ internal fun LessonExampleRow(e: LessonExample, lang: Lang?, onSpeak: (Lang, Str
     val style = TextStyle(fontFamily = Diacritica.fonts.reading, fontSize = 16.sp, color = c.ink, lineHeight = 22.sp)
     Row(verticalAlignment = Alignment.Top) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text(InlineMarkdown.render(e.text, c.ink), style = style)
-            if (e.reading.isNotBlank()) Text(e.reading, style = captionStyle(c.accent))
+            Text(withTonedPinyin(InlineMarkdown.render(e.text, c.ink), lang), style = style)
+            if (e.reading.isNotBlank()) app.diacritica.ui.components.PinyinText(e.reading, captionStyle(c.accent))
             if (e.translation.isNotBlank()) Text(e.translation, style = captionStyle())
-            if (e.note.isNotBlank()) Text(InlineMarkdown.render(e.note, c.inkMuted), style = bodyStyle(c.inkMuted, 13.sp).copy(fontStyle = FontStyle.Italic))
+            if (e.note.isNotBlank()) Text(withTonedPinyin(InlineMarkdown.render(e.note, c.inkMuted), lang), style = bodyStyle(c.inkMuted, 13.sp).copy(fontStyle = FontStyle.Italic))
         }
         lang?.let { l -> PolyIconButton(PolyIcons.Speaker, "Play", { onSpeak(l, InlineMarkdown.render(e.text).text) }) }
     }
@@ -125,7 +126,7 @@ private fun FullLessonPageContent(l: Lesson, onBack: () -> Unit, onSpeak: (Lang,
                 Text(l.title, style = titleStyle().copy(fontSize = 22.sp), modifier = Modifier.weight(1f))
             }
             if (l.why.isNotBlank()) Text(l.why, style = captionStyle(c.accent))
-            Text(InlineMarkdown.render(l.explanation, c.ink), style = bodyStyle(size = 16.sp))
+            Text(withTonedPinyin(InlineMarkdown.render(l.explanation, c.ink), l.lang), style = bodyStyle(size = 16.sp))
             if (l.pattern.isNotBlank()) {
                 Column(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(c.surface).padding(horizontal = 12.dp, vertical = 10.dp),
@@ -133,14 +134,14 @@ private fun FullLessonPageContent(l: Lesson, onBack: () -> Unit, onSpeak: (Lang,
                 ) {
                     SectionLabel("Form")
                     l.pattern.lines().filter { it.isNotBlank() }.forEach {
-                        Text(InlineMarkdown.render(it.trim(), c.ink), style = bodyStyle(size = 15.sp).copy(fontWeight = FontWeight.Medium))
+                        Text(withTonedPinyin(InlineMarkdown.render(it.trim(), c.ink), l.lang), style = bodyStyle(size = 15.sp).copy(fontWeight = FontWeight.Medium))
                     }
                 }
             }
             l.sections.forEach { sec ->
                 Gap(8.dp)
                 Text(sec.heading, style = titleStyle().copy(fontSize = 18.sp))
-                Text(InlineMarkdown.render(sec.text, c.ink), style = bodyStyle(size = 15.sp))
+                Text(withTonedPinyin(InlineMarkdown.render(sec.text, c.ink), l.lang), style = bodyStyle(size = 15.sp))
                 sec.examples.forEach { LessonExampleRow(it, l.lang, onSpeak) }
             }
             if (l.examples.isNotEmpty()) {
@@ -161,23 +162,23 @@ private fun FullLessonPageContent(l: Lesson, onBack: () -> Unit, onSpeak: (Lang,
                             append("  →  ")
                             withStyle(SpanStyle(color = c.success, fontWeight = FontWeight.SemiBold)) { append(InlineMarkdown.render(p.right).text) }
                         }, style = bodyStyle(size = 15.sp))
-                        if (p.note.isNotBlank()) Text(InlineMarkdown.render(p.note, c.ink), style = bodyStyle(size = 14.sp))
+                        if (p.note.isNotBlank()) Text(withTonedPinyin(InlineMarkdown.render(p.note, c.ink), l.lang), style = bodyStyle(size = 14.sp))
                     }
                 }
             }
             if (l.contrast.isNotBlank()) {
                 Gap(8.dp)
                 SectionLabel("Compared with English and Spanish")
-                Text(InlineMarkdown.render(l.contrast, c.ink), style = bodyStyle(size = 15.sp))
+                Text(withTonedPinyin(InlineMarkdown.render(l.contrast, c.ink), l.lang), style = bodyStyle(size = 15.sp))
             }
             if (l.tip.isNotBlank()) {
                 Gap(4.dp)
-                Text(InlineMarkdown.render("**Tip:** " + l.tip, c.ink), style = bodyStyle(size = 15.sp))
+                Text(withTonedPinyin(InlineMarkdown.render("**Tip:** " + l.tip, c.ink), l.lang), style = bodyStyle(size = 15.sp))
             }
             if (l.practice.isNotEmpty()) {
                 Gap(8.dp)
                 SectionLabel("Try these")
-                l.practice.forEach { p -> Text("• $p", style = bodyStyle(size = 14.sp)) }
+                l.practice.forEach { p -> Text(withTonedPinyin(androidx.compose.ui.text.AnnotatedString("• $p"), l.lang), style = bodyStyle(size = 14.sp)) }
                 Gap(4.dp)
                 PolyButton("Practise as a mini test", { onPractise(l) })
             }

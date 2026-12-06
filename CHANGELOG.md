@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Ask: the mic and the language you speak in are now inside the question box, at its end.
+- Grammar: pinyin in Mandarin lessons is colored by tone (explanations, examples and their readings, notes, practice), following Settings › Appearance › Color pinyin by tone.
 - Grammar: Chinese characters in lessons (Overview, Full lessons, and every full lesson page) follow the *Chinese characters* size from Settings › Appearance, like the Reader and Books.
 - Grammar: remove lessons you don't need. Quick lessons in Overview have **Remove** (they stay hidden); full lessons have a bin in Full lessons (deleted). Both can be undone for a few seconds.
 - Look up selected text: select a word or short expression in Grammar lessons (quick and full), Rehearse feedback, Test reviews, Translate, explanations or Ask answers, and tap **Look up** in the pill: the word sheet opens right there (translations in your languages, listen, save, Dictionary ›), with *Ask about it* when the dictionary isn't enough. Longer selections keep Ask and Copy.

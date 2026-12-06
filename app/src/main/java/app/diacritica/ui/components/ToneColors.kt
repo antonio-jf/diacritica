@@ -72,3 +72,33 @@ fun pinyinAppender(): AnnotatedString.Builder.(String) -> Unit {
     val colors = toneColorsOrNull()
     return { p -> if (colors == null) append(p) else appendToned(p, colors) }
 }
+
+private val latinWord = Regex("[A-Za-z\\u00C0-\\u024F'’]+")
+
+/**
+ * Colors the pinyin inside mixed text (an English explanation with 了 (le) and 吃过 chīguo in it) by tone:
+ * words with a tone mark are split into syllables and each gets its tone's color. Other spans are kept.
+ */
+fun colorPinyin(text: AnnotatedString, colors: List<Color>): AnnotatedString {
+    val b = AnnotatedString.Builder(text)
+    latinWord.findAll(text.text).forEach { m ->
+        if (m.value.none { app.diacritica.data.PinyinTones.toneOf(it) != 0 }) return@forEach
+        var at = m.range.first
+        app.diacritica.data.PinyinTones.split(m.value).forEach { p ->
+            if (p.tone in 1..5) b.addStyle(SpanStyle(color = colors[p.tone - 1]), at, at + p.text.length)
+            at += p.text.length
+        }
+    }
+    return b.toAnnotatedString()
+}
+
+/**
+ * [text] with its pinyin colored by tone, for Mandarin lessons ([lang] ZH) when the setting is on. Other
+ * languages are left alone: their accents (à, é) aren't tones.
+ */
+@Composable
+fun withTonedPinyin(text: AnnotatedString, lang: app.diacritica.data.Lang?): AnnotatedString {
+    if (lang != app.diacritica.data.Lang.ZH) return text
+    val colors = toneColorsOrNull() ?: return text
+    return remember(text, colors) { colorPinyin(text, colors) }
+}

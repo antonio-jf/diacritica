@@ -491,7 +491,7 @@ internal fun LessonCard(
         app.diacritica.ui.chat.Askable("the lesson “${lesson.title}”") {
           Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (lesson.why.isNotBlank()) Text(lesson.why, style = captionStyle(c.accent))
-            Text(InlineMarkdown.render(lesson.explanation, c.ink), style = bodyStyle(size = 15.sp))
+            Text(app.diacritica.ui.components.withTonedPinyin(InlineMarkdown.render(lesson.explanation, c.ink), lesson.lang), style = bodyStyle(size = 15.sp))
             if (lesson.examples.isNotEmpty()) {
                 Gap(2.dp)
                 lesson.examples.forEach { app.diacritica.ui.grammar.LessonExampleRow(it, lesson.lang, onSpeak) }
@@ -499,7 +499,7 @@ internal fun LessonCard(
             if (lesson.practice.isNotEmpty()) {
                 Gap(2.dp)
                 SectionLabel("Try these")
-                lesson.practice.forEach { p -> Text("• $p", style = bodyStyle(size = 14.sp)) }
+                lesson.practice.forEach { p -> Text(app.diacritica.ui.components.withTonedPinyin(androidx.compose.ui.text.AnnotatedString("• $p"), lesson.lang), style = bodyStyle(size = 14.sp)) }
             }
           }
         }
