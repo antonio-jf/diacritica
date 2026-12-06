@@ -43,6 +43,27 @@ class GrammarViewModel(private val c: AppContainer) : ViewModel() {
     val state: StateFlow<GrammarUiState> = _state.asStateFlow()
     private val json = Json { ignoreUnknownKeys = true }
 
+    /** Quick lessons you removed from Overview, by [LessonWriter.key]. */
+    private fun hidden(): Set<String> = c.drafts.getStringSet(K_HIDDEN, emptySet()).orEmpty()
+
+    /** Removes a quick lesson from Overview (it can come back with Undo). */
+    fun hideLesson(l: Lesson) {
+        val key = app.diacritica.grammar.LessonWriter.key(l)
+        c.drafts.edit().putStringSet(K_HIDDEN, hidden() + key).apply()
+        val before = _state.value.lessons
+        _state.update { st -> st.copy(lessons = st.lessons.filter { app.diacritica.grammar.LessonWriter.key(it.lesson) != key }) }
+        c.undo.offer("Lesson removed") {
+            c.drafts.edit().putStringSet(K_HIDDEN, hidden() - key).apply()
+            _state.update { it.copy(lessons = before) }
+        }
+    }
+
+    /** Deletes a full lesson (it can come back with Undo). */
+    fun deleteFull(key: String) {
+        val l = lessons.delete(key) ?: return
+        c.undo.offer("Full lesson deleted") { lessons.restore(key, l) }
+    }
+
     fun refresh() {
         viewModelScope.launch {
             val now = System.currentTimeMillis()
@@ -57,7 +78,8 @@ class GrammarViewModel(private val c: AppContainer) : ViewModel() {
                     // Lessons made from a book passage: a negative id tells the practice button there's no test behind it.
                     LessonEntry(lesson, -note.id, "“$title”", note.createdAt, 1)
                 }
-                GrammarStats.weakPoints(mistakes, now) to GrammarStats.lessons(lessons)
+                val gone = hidden()
+                GrammarStats.weakPoints(mistakes, now) to GrammarStats.lessons(lessons).filter { app.diacritica.grammar.LessonWriter.key(it.lesson) !in gone }
             }
             val langs = (weak.map { it.lang } + lessons.mapNotNull { it.lesson.lang }).distinct()
                 .sortedBy { l -> active.indexOf(l).let { if (it < 0) 99 else it } }
@@ -93,4 +115,6 @@ class GrammarViewModel(private val c: AppContainer) : ViewModel() {
     fun speak(lang: Lang, text: String) {
         viewModelScope.launch { c.speaker.speak(text, lang, c.settings.settings.first().speechRate) }
     }
+
+    private companion object { const val K_HIDDEN = "grammar_hidden_lessons" }
 }

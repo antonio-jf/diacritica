@@ -133,7 +133,7 @@ fun GrammarScreen(
                         )
                     }
                 }
-                list.forEach { (key, l) -> FullLessonRow(l) { openKey = key } }
+                list.forEach { (key, l) -> FullLessonRow(l, onOpen = { openKey = key }, onDelete = { vm.deleteFull(key) }) }
                 return@Column
             }
 
@@ -187,6 +187,7 @@ private fun LessonRow(e: LessonEntry, vm: GrammarViewModel, onPractiseLesson: (L
         startOpen = false,
         library = vm.lessons,
         onOpenFull = onOpenFull,
+        onRemove = { vm.hideLesson(e.lesson) },
     )
 }
 

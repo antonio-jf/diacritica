@@ -466,6 +466,8 @@ internal fun LessonCard(
     startOpen: Boolean = true,
     library: app.diacritica.grammar.LessonLibrary? = null,
     onOpenFull: ((Lesson) -> Unit)? = null,
+    /** Removes the lesson from the list it's in (Grammar › Overview). */
+    onRemove: (() -> Unit)? = null,
 ) {
     val c = Diacritica.colors
     val shape = RoundedCornerShape(Diacritica.shapes.card.coerceIn(8.dp, 14.dp))
@@ -509,6 +511,7 @@ internal fun LessonCard(
                 library != null && full == null ->
                     PolyButton(if (writing) "Writing the full lesson…" else "Write full lesson", { library.write(lesson) }, enabled = !writing)
             }
+            if (onRemove != null) PolyButton("Remove", onRemove, primary = false)
         }
         error?.let { Text(it, style = captionStyle(c.error)) }
     }

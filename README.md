@@ -205,7 +205,7 @@ Home › Grammar (also linked from Tests) gathers what you keep getting wrong:
 - **Weak points:** mistake types per language from Gemini-checked Rehearse rounds and reviewed tests, worst first (mistakes in the last 30 days, then overall), with the trend against the 30 days before and your latest example. A type that happened only once is left out. The top three are marked *Recommended next*.
 - **Practice test:** Gemini writes six new sentences aimed at that point, based on your own mistakes, and opens them as a test (reviewed like any other, so it feeds back into this page).
 - **Rehearse:** switches Rehearse to Grammar focus on the matching structure (German cases, subjunctive, 了/过…).
-- **Your lessons:** every lesson from your test reviews, newest first; the same lesson from several tests appears once with a count. Each can be practised as a mini test.
+- **Your lessons:** every lesson from your test reviews, newest first; the same lesson from several tests appears once with a count. Each can be practised as a mini test, or removed with **Remove** (hidden from then on; Undo brings it back). Full lessons have a bin in Full lessons (deleted, with Undo). Select a word in any lesson and tap **Look up** for the word sheet, or **Ask** to ask about it.
 
 ## Reader: forms and pinyin
 
