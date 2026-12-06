@@ -350,25 +350,29 @@ private fun Composer(
         }
         mic?.note?.let { Text(it, style = captionStyle(c.error)) }
         Row(verticalAlignment = Alignment.Bottom) {
-            if (mic != null) MicButton(mic, onMic, onMicLang)
-            Box(
+            // The box, with the mic (and the language you speak in) inside it, at the end, like a messaging app.
+            Row(
                 Modifier.weight(1f).clip(shape).background(c.surface)
                     .border(BorderStroke(if (Diacritica.tokens.heavyRules) 2.dp else 1.dp, if (Diacritica.tokens.heavyRules) c.rule else c.line), shape)
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                    .padding(start = 14.dp, end = 4.dp),
+                verticalAlignment = Alignment.Bottom,
             ) {
-                if (value.isEmpty()) {
-                    Text(when {
-                        mic?.listening == true -> "Listening (${mic.lang.englishName})…"
-                        quote != null -> "Ask about this (or just send to have it explained)"
-                        else -> "Ask about grammar, a word, a phrase…"
-                    }, style = bodyStyle(c.inkMuted, 16.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Box(Modifier.weight(1f).padding(vertical = 12.dp)) {
+                    if (value.isEmpty()) {
+                        Text(when {
+                            mic?.listening == true -> "Listening (${mic.lang.englishName})…"
+                            quote != null -> "Ask about this (or just send to have it explained)"
+                            else -> "Ask about grammar, a word, a phrase…"
+                        }, style = bodyStyle(if (mic?.listening == true) c.accent else c.inkMuted, 16.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    BasicTextField(
+                        value = value, onValueChange = onChange, maxLines = 6,
+                        textStyle = TextStyle(fontFamily = Diacritica.fonts.body, fontSize = 16.sp, lineHeight = 22.sp, color = c.ink),
+                        cursorBrush = SolidColor(c.accent),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 22.dp).semantics { contentDescription = "Your question" },
+                    )
                 }
-                BasicTextField(
-                    value = value, onValueChange = onChange, maxLines = 6,
-                    textStyle = TextStyle(fontFamily = Diacritica.fonts.body, fontSize = 16.sp, lineHeight = 22.sp, color = c.ink),
-                    cursorBrush = SolidColor(c.accent),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 22.dp).semantics { contentDescription = "Your question" },
-                )
+                if (mic != null) InlineMic(mic, onMic, onMicLang)
             }
             PolyIconButton(PolyIcons.Send, "Send", { if (canSend) onSend() }, tint = if (canSend) c.accent else c.inkMuted.copy(alpha = 0.5f))
         }
@@ -465,26 +469,19 @@ private fun Examples(examples: List<app.diacritica.chat.Example>, onSave: (Int) 
 }
 
 /**
- * The mic and, under it, the language you'll speak in (tap to change): your question is typed into the box,
- * so you can fix it before sending.
+ * Inside the question box: the language you'll speak in (tap to change) and the mic. What you say is typed
+ * into the box, so you can fix it before sending.
  */
 @Composable
-private fun MicButton(mic: MicState, onMic: () -> Unit, onLang: (Lang) -> Unit) {
+private fun InlineMic(mic: MicState, onMic: () -> Unit, onLang: (Lang) -> Unit) {
     val c = Diacritica.colors
     var menu by remember { mutableStateOf(false) }
-    Column(Modifier.padding(end = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(
-            Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).background(if (mic.listening) c.accent else c.accentSoft)
-                .clickable(onClickLabel = if (mic.listening) "Stop listening" else "Speak your question", onClick = onMic)
-                .semantics { contentDescription = if (mic.listening) "Stop listening" else "Speak your question in ${mic.lang.englishName}" },
-            contentAlignment = Alignment.Center,
-        ) {
-            androidx.compose.material3.Icon(PolyIcons.Mic, contentDescription = null, tint = if (mic.listening) c.onAccent else c.onAccentSoft, modifier = Modifier.size(22.dp))
-        }
+    Row(Modifier.padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Box {
             Text(
-                mic.lang.short + " ▾", style = captionStyle(c.accent),
-                modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable(onClickLabel = "Language you speak") { menu = true }.padding(horizontal = 4.dp, vertical = 2.dp),
+                mic.lang.short, style = captionStyle(c.inkMuted),
+                modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable(onClickLabel = "Language you speak") { menu = true }
+                    .semantics { contentDescription = "Speaking ${mic.lang.englishName}. Change" }.padding(horizontal = 6.dp, vertical = 10.dp),
             )
             androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 Text("I'll speak in", style = captionStyle(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
@@ -492,6 +489,14 @@ private fun MicButton(mic: MicState, onMic: () -> Unit, onLang: (Lang) -> Unit) 
                     app.diacritica.ui.components.ChoiceMenuItem(l.englishName, selected = l == mic.lang, onClick = { menu = false; onLang(l) })
                 }
             }
+        }
+        Box(
+            Modifier.size(36.dp).clip(androidx.compose.foundation.shape.CircleShape).background(if (mic.listening) c.accent else androidx.compose.ui.graphics.Color.Transparent)
+                .clickable(onClickLabel = if (mic.listening) "Stop listening" else "Speak your question", onClick = onMic)
+                .semantics { contentDescription = if (mic.listening) "Stop listening" else "Speak your question in ${mic.lang.englishName}" },
+            contentAlignment = Alignment.Center,
+        ) {
+            androidx.compose.material3.Icon(PolyIcons.Mic, contentDescription = null, tint = if (mic.listening) c.onAccent else c.accent, modifier = Modifier.size(22.dp))
         }
     }
 }
