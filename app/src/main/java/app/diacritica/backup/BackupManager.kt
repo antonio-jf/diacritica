@@ -29,7 +29,11 @@ import java.util.zip.ZipOutputStream
  * so a backup made by a build with the app's earlier name and ID restores here unchanged.
  * Room migrates an older user.db on first open.
  */
-class BackupManager(private val context: Context, private val userDb: UserDatabase) {
+class BackupManager(
+    private val context: Context, private val userDb: UserDatabase,
+    /** To keep this phone's text sizes over a restore (they belong to the device, not the backup). */
+    private val settings: app.diacritica.settings.SettingsRepository? = null,
+) {
 
     private val dbFile get() = context.getDatabasePath(DB_NAME)
     private val settingsFile get() = File(context.filesDir, "datastore/settings.preferences_pb")
@@ -92,7 +96,11 @@ class BackupManager(private val context: Context, private val userDb: UserDataba
         File(dbFile.path + "-shm").delete()
         File(dbFile.path + "-journal").delete()
         File(tmp, DB_ENTRY).copyTo(dbFile, overwrite = true)
-        File(tmp, SETTINGS_ENTRY).takeIf { it.exists() }?.let { settingsFile.parentFile?.mkdirs(); it.copyTo(settingsFile, overwrite = true) }
+        File(tmp, SETTINGS_ENTRY).takeIf { it.exists() }?.let {
+            // Text size and Chinese characters size stay as they are on this phone (put back at the next start).
+            runCatching { settings?.keepDeviceOnly() }
+            settingsFile.parentFile?.mkdirs(); it.copyTo(settingsFile, overwrite = true)
+        }
         File(tmp, FETCHED_ENTRY).takeIf { it.exists() }?.let {
             dictDir.mkdirs()
             it.copyTo(fetchedFile, overwrite = true)
