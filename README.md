@@ -158,6 +158,7 @@ Wiktionary's translation tables have gaps (*trickster* has none at all). The dic
 
 ## Mandarin lookups
 
+- **Stroke order:** under *Characters*, in the Dictionary entry and the word sheet, each character of the word has a tab with its strokes drawn in order in a 米字格 grid: it plays once when shown; *Play* replays it, ‹ and › step one stroke at a time. Offline, about 9,500 characters (simplified and traditional) from [Make Me a Hanzi](https://github.com/skishore/makemeahanzi) (Arphic Public License), in `assets/strokes/` (`pipeline/build_strokes.py`).
 - **Everyday reading first** for characters with several readings (看 kàn before kān, 行 xíng before háng, 还 hái before huán): a hand-checked list (`assets/zh/main_readings.tsv`), then ordinary readings before surnames and place names, then the reading Wiktionary's translations use most.
 - **HSK levels** (HSK 3.0; 7 = levels 7–9) from `assets/zh/hsk.tsv` ([complete-hsk-vocabulary](https://github.com/drkameleon/complete-hsk-vocabulary), MIT), so no dictionary rebuild is needed.
 - **Meanings in CC-CEDICT's order:** 放 shows *put, place, release, free…* rather than *lay* first. Up to three CC-CEDICT meanings that Wiktionary doesn't link are added (放: *release*, *free*).

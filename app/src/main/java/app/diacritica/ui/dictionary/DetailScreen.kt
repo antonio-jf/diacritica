@@ -109,6 +109,7 @@ fun DetailScreen(
                 if (lang == Lang.ZH) app.diacritica.ui.components.HanziBreakdown(
                     info.word, info.pinyin, Modifier.padding(top = 4.dp, bottom = 4.dp),
                     onOpen = { ch -> onPivot(Lang.ZH, ch) },
+                    strokeOrder = true,
                 )
                 PolyButton("Look up from ${lang.englishName}", { onPivot(lang, info.word) }, primary = false)
             }

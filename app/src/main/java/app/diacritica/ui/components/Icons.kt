@@ -99,4 +99,6 @@ object PolyIcons {
     val NewChat = stroke("new-chat", "M5 5h8", "M5 5a1.5 1.5 0 0 0 -1.5 1.5v9A1.5 1.5 0 0 0 5 17h.5v3.5L10 17h9a1.5 1.5 0 0 0 1.5 -1.5V12", "M18 3v6", "M15 6h6")
     /** Three dots: more actions. */
     val More = stroke("more", "M5.5 12h.01", "M12 12h.01", "M18.5 12h.01", width = 3.2f)
+    val ChevronLeft = stroke("chevron-left", "M15 5l-7 7 7 7")
+    val ChevronRight = stroke("chevron-right", "M9 5l7 7-7 7")
 }

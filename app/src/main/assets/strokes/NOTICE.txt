@@ -1,0 +1,3 @@
+Stroke data: Make Me a Hanzi (https://github.com/skishore/makemeahanzi), graphics.txt,
+derived from Arphic PL KaitiM GB and Arphic PL UKai, under the Arphic Public License
+(http://ftp.gnu.org/non-gnu/chinese-fonts-truetype/LICENSE).
