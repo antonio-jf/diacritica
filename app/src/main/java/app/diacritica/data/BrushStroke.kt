@@ -11,8 +11,8 @@ import kotlin.math.sin
  * Coordinates are Make Me a Hanzi's (1024 box, y up); the dabs come out in screen orientation (y down).
  */
 object BrushStroke {
-    /** Full width of a stroke, in the 1024 box (the font's strokes are about 70–110). */
-    const val BASE = 84f
+    /** Full width of a stroke, in the 1024 box: a pen, a bit lighter than the font's 70–110. */
+    const val BASE = 62f
     /** Strokes shorter than this are dots. */
     private const val DOT = 190f
 
@@ -23,11 +23,11 @@ object BrushStroke {
 
     /** Width (0–~1.1, times [BASE]) at [t] (0–1 along the stroke) for a stroke [length] long. */
     fun width(t: Float, length: Float): Float =
-        if (length < DOT) (0.5f + 0.62f * smooth(0f, 0.7f, t)) * (1f - 0.3f * smooth(0.85f, 1f, t))
+        if (length < DOT) (0.55f + 0.55f * smooth(0f, 0.7f, t)) * (1f - 0.35f * smooth(0.85f, 1f, t))
         else {
             // Landing: a small press (the "dun" at the start), then the body, then lifting off.
-            val press = 0.62f + 0.38f * smooth(0f, 0.12f, t) + 0.12f * sin((PI * (t / 0.16f).coerceIn(0f, 1f)).toFloat())
-            val lift = 1f - 0.68f * smooth(0.74f, 1f, t)
+            val press = 0.72f + 0.28f * smooth(0f, 0.1f, t) + 0.06f * sin((PI * (t / 0.14f).coerceIn(0f, 1f)).toFloat())
+            val lift = 1f - 0.62f * smooth(0.78f, 1f, t)
             press * lift
         }
 
