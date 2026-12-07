@@ -48,6 +48,8 @@ import app.diacritica.ui.theme.Han
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.map
+import androidx.compose.runtime.collectAsState
 
 /**
  * Stroke order for the Chinese characters of [word]: one tab per character (when there are several), each
@@ -130,16 +132,16 @@ fun StrokeOrder(char: String, size: Dp = 220.dp) {
     }
     fun show(k: Int) { job?.cancel(); playing = false; scope.launch { progress.snapTo(0f) }; done = k.coerceIn(0, n) }
     LaunchedEffect(char) { play() }
-    // Brush (written along the middle of each stroke, like a pen) or Print (the font's outlines); remembered.
-    val prefs = container.drafts
-    var brush by remember { mutableStateOf(prefs.getBoolean("stroke_brush", true)) }
+    // Brush, Kaishu, Pen or Print: Settings › Appearance › Stroke order style.
+    val styleFlow = remember { container.settings.settings.map { it.strokeStyle } }
+    val style by styleFlow.collectAsState(initial = app.diacritica.settings.StrokeStyle.BRUSH)
 
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(Modifier.size(size).semantics { contentDescription = "Stroke order of $char: $n strokes" }) {
             // A stroke is drawn only while it's being animated (below 1): at 1 it has just finished and is
             // about to count as done, so the next stroke never shows filled in before its turn.
             val p = progress.value
-            StrokeCanvas(g, done, if (playing && done < n && p < 1f) p else 0f, Modifier.size(size), c.ink, c.accent, c.line, brush)
+            StrokeCanvas(g, done, if (playing && done < n && p < 1f) p else 0f, Modifier.size(size), c.ink, c.accent, c.line, style)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             PolyIconButton(PolyIcons.ChevronLeft, "Previous stroke", { show(done - 1) }, tint = c.accent)
@@ -150,10 +152,7 @@ fun StrokeOrder(char: String, size: Dp = 220.dp) {
                 style = captionStyle(), modifier = Modifier.padding(start = 6.dp),
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            PolyChip("Brush", brush, { brush = true; prefs.edit().putBoolean("stroke_brush", true).apply() })
-            PolyChip("Print", !brush, { brush = false; prefs.edit().putBoolean("stroke_brush", false).apply() })
-        }
+
     }
 }
 
@@ -162,11 +161,12 @@ fun StrokeOrder(char: String, size: Dp = 220.dp) {
 private fun StrokeCanvas(
     g: StrokeGlyph, done: Int, progress: Float, modifier: Modifier,
     ink: androidx.compose.ui.graphics.Color, accent: androidx.compose.ui.graphics.Color, line: androidx.compose.ui.graphics.Color,
-    brush: Boolean = true,
+    style: app.diacritica.settings.StrokeStyle = app.diacritica.settings.StrokeStyle.BRUSH,
 ) {
-    // Brush style: each stroke as dabs along its middle (see BrushStroke), one path per stroke.
-    val dabs = remember(g) { g.medians.map { app.diacritica.data.BrushStroke.dabs(it) } }
-    val brushPaths = remember(g) { dabs.map { d -> dabPath(d, d.size / 3) } }
+    // Hand-drawn styles: each stroke as dabs along its middle (see BrushStroke), one path per stroke.
+    val brush = style != app.diacritica.settings.StrokeStyle.PRINT
+    val dabs = remember(g, style) { if (brush) g.medians.map { app.diacritica.data.BrushStroke.dabs(it, style) } else emptyList() }
+    val brushPaths = remember(g, style) { dabs.map { d -> dabPath(d, d.size / 3, style) } }
     // Parsed once per character, in Make Me a Hanzi's 1024 units; scaled when drawn.
     val outlines = remember(g) {
         g.strokes.map { d ->
@@ -197,7 +197,7 @@ private fun StrokeCanvas(
             brushPaths.forEachIndexed { i, p -> drawPath(p, if (i < done) ink else line.copy(alpha = 0.55f)) }
             if (done < brushPaths.size && progress > 0f) {
                 val d = dabs[done]
-                drawPath(dabPath(d, ((d.size / 3) * progress).toInt().coerceAtLeast(1)), accent)
+                drawPath(dabPath(d, ((d.size / 3) * progress).toInt().coerceAtLeast(1), style), accent)
             }
             return@scale
         }
@@ -221,9 +221,17 @@ private fun StrokeCanvas(
 }
 
 
-/** The first [count] dabs (x, y, radius) as one path of circles. */
-private fun dabPath(d: FloatArray, count: Int): androidx.compose.ui.graphics.Path {
+/** The first [count] dabs (x, y, radius) as one path: round dabs, or flat slanted ones for Kaishu. */
+private fun dabPath(d: FloatArray, count: Int, style: app.diacritica.settings.StrokeStyle): androidx.compose.ui.graphics.Path {
     val p = android.graphics.Path()
-    for (k in 0 until count.coerceAtMost(d.size / 3)) p.addCircle(d[3 * k], d[3 * k + 1], d[3 * k + 2], android.graphics.Path.Direction.CW)
+    for (k in 0 until count.coerceAtMost(d.size / 3)) {
+        val x = d[3 * k]; val y = d[3 * k + 1]; val r = d[3 * k + 2]
+        if (style == app.diacritica.settings.StrokeStyle.KAISHU) {
+            val o = app.diacritica.data.BrushStroke.kaishuDab(x, y, r)
+            p.moveTo(o[0], o[1])
+            for (j in 1 until o.size / 2) p.lineTo(o[2 * j], o[2 * j + 1])
+            p.close()
+        } else p.addCircle(x, y, r, android.graphics.Path.Direction.CW)
+    }
     return p.asComposePath()
 }

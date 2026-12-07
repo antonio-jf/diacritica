@@ -125,6 +125,10 @@ fun SettingsScreen(
             if (Lang.ZH in s.activeLanguages) item {
                 SwitchRow("Color pinyin by tone", "1st red · 2nd green · 3rd blue · 4th purple · neutral gray", s.toneColors, vm::setToneColors)
             }
+            if (Lang.ZH in s.activeLanguages) item {
+                ChipSetting("Stroke order style", app.diacritica.settings.StrokeStyle.entries, s.strokeStyle, { it.label }, vm::setStrokeStyle)
+                Text(s.strokeStyle.blurb, style = captionStyle(), modifier = Modifier.padding(horizontal = 20.dp))
+            }
         }
 
         // ------------------------------------------------ Layouts
