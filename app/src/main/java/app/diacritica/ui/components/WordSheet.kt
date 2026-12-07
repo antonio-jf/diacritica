@@ -107,7 +107,7 @@ fun WordSheetBody(
             Text("“$token” is a form of ${hw.word}", style = captionStyle(c.ink), modifier = Modifier.padding(top = 4.dp))
         }
         VerbPatternNotes(hw, max = 4)
-        if (lang == Lang.ZH) HanziBreakdown(hw.word, hw.pinyin, Modifier.padding(top = 8.dp), traditional = traditional, onOpen = onLemma, strokeOrder = true)
+        if (lang == Lang.ZH) HanziBreakdown(hw.word, hw.pinyin, Modifier.padding(top = 8.dp), traditional = traditional, onOpen = onLemma)
         hw.gloss?.let { Text(it, style = bodyStyle(), modifier = Modifier.padding(top = 8.dp)) }
         if (!loading) notes()
 
@@ -161,5 +161,7 @@ fun WordSheetBody(
                 primary = false,
             )
         }
+        // Last for a Mandarin word: a toggle that shows the stroke order of its characters.
+        if (lang == Lang.ZH && found) StrokeOrderToggle(if (traditional) hw.traditional ?: hw.word else hw.word, Modifier.padding(top = 8.dp))
     }
 }

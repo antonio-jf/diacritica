@@ -355,6 +355,8 @@ private fun Headword(r: LookupResult, actions: WordActions, onPickLang: (Lang) -
                 r.alsoFoundIn.forEach { l -> PolyChip(l.short, selected = false, onClick = { onPickLang(l) }) }
             }
         }
+        // Last in a Mandarin result: a small toggle that shows the stroke order right here.
+        if (h.lang == Lang.ZH) app.diacritica.ui.components.StrokeOrderToggle(h.word)
     }
 }
 
