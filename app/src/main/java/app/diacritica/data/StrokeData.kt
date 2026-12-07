@@ -37,14 +37,24 @@ class StrokeData(private val context: Context) {
         shard[char]?.let { parse(it) }
     }
 
-    private fun read(n: Int): Map<String, String> = runCatching {
-        context.assets.open("strokes/%02d.jsonl.gz".format(n)).use { input ->
-            GZIPInputStream(input).bufferedReader().lineSequence()
-                .filter { it.isNotBlank() }
-                // The line starts {"c":"X", so the character can be read without parsing the whole line.
-                .associateBy { line -> line.substringAfter("\"c\":\"").substringBefore('"') }
-        }
-    }.getOrDefault(emptyMap())
+    /**
+     * One shard. The build unpacks `.gz` assets and drops the extension, so the APK holds `NN.jsonl`; the
+     * gzipped name is still tried in case a build keeps it.
+     */
+    private fun read(n: Int): Map<String, String> {
+        val name = String.format(java.util.Locale.ROOT, "strokes/%02d.jsonl", n)
+        val stream = runCatching { context.assets.open(name) }.getOrNull()
+            ?: runCatching { GZIPInputStream(context.assets.open("$name.gz")) }.getOrNull()
+            ?: return emptyMap()
+        return runCatching {
+            stream.bufferedReader().use { r ->
+                r.lineSequence()
+                    .filter { it.isNotBlank() }
+                    // The line starts {"c":"X", so the character can be read without parsing the whole line.
+                    .associateBy { line -> line.substringAfter("\"c\":\"").substringBefore('"') }
+            }
+        }.getOrDefault(emptyMap())
+    }
 
     private fun parse(line: String): StrokeGlyph? = runCatching {
         val o = json.parseToJsonElement(line) as JsonObject

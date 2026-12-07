@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fix: stroke order showed "No stroke data" for every character. The build unpacks the bundled data files and renames them, so the app looked for the wrong file names.
 - Stroke order: Chinese words in the Dictionary and the word sheet show each character's strokes in order, one tab per character, drawn in a practice grid. Play replays it; ‹ and › step stroke by stroke. Bundled for about 9,500 characters (simplified and traditional), offline.
 - Restoring a backup keeps this phone's text size and Chinese characters size; the theme and every other setting still come from the backup.
 - Fix: the selection pill's buttons (Look up, Ask, and in Books Explain, Translate, Rehearse, Highlight) only copied the text and did nothing else. They now get the selected text and open what they should; Copy still copies.
