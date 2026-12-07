@@ -130,13 +130,16 @@ fun StrokeOrder(char: String, size: Dp = 220.dp) {
     }
     fun show(k: Int) { job?.cancel(); playing = false; scope.launch { progress.snapTo(0f) }; done = k.coerceIn(0, n) }
     LaunchedEffect(char) { play() }
+    // Brush (written along the middle of each stroke, like a pen) or Print (the font's outlines); remembered.
+    val prefs = container.drafts
+    var brush by remember { mutableStateOf(prefs.getBoolean("stroke_brush", true)) }
 
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(Modifier.size(size).semantics { contentDescription = "Stroke order of $char: $n strokes" }) {
             // A stroke is drawn only while it's being animated (below 1): at 1 it has just finished and is
             // about to count as done, so the next stroke never shows filled in before its turn.
             val p = progress.value
-            StrokeCanvas(g, done, if (playing && done < n && p < 1f) p else 0f, Modifier.size(size), c.ink, c.accent, c.line)
+            StrokeCanvas(g, done, if (playing && done < n && p < 1f) p else 0f, Modifier.size(size), c.ink, c.accent, c.line, brush)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             PolyIconButton(PolyIcons.ChevronLeft, "Previous stroke", { show(done - 1) }, tint = c.accent)
@@ -147,6 +150,10 @@ fun StrokeOrder(char: String, size: Dp = 220.dp) {
                 style = captionStyle(), modifier = Modifier.padding(start = 6.dp),
             )
         }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            PolyChip("Brush", brush, { brush = true; prefs.edit().putBoolean("stroke_brush", true).apply() })
+            PolyChip("Print", !brush, { brush = false; prefs.edit().putBoolean("stroke_brush", false).apply() })
+        }
     }
 }
 
@@ -155,7 +162,11 @@ fun StrokeOrder(char: String, size: Dp = 220.dp) {
 private fun StrokeCanvas(
     g: StrokeGlyph, done: Int, progress: Float, modifier: Modifier,
     ink: androidx.compose.ui.graphics.Color, accent: androidx.compose.ui.graphics.Color, line: androidx.compose.ui.graphics.Color,
+    brush: Boolean = true,
 ) {
+    // Brush style: each stroke as dabs along its middle (see BrushStroke), one path per stroke.
+    val dabs = remember(g) { g.medians.map { app.diacritica.data.BrushStroke.dabs(it) } }
+    val brushPaths = remember(g) { dabs.map { d -> dabPath(d, d.size / 3) } }
     // Parsed once per character, in Make Me a Hanzi's 1024 units; scaled when drawn.
     val outlines = remember(g) {
         g.strokes.map { d ->
@@ -182,6 +193,14 @@ private fun StrokeCanvas(
         drawLine(line, Offset(0f, 0f), Offset(w, w), 1f, pathEffect = dash)
         drawLine(line, Offset(w, 0f), Offset(0f, w), 1f, pathEffect = dash)
         scale(s, s, pivot = Offset.Zero) {
+        if (brush) {
+            brushPaths.forEachIndexed { i, p -> drawPath(p, if (i < done) ink else line.copy(alpha = 0.55f)) }
+            if (done < brushPaths.size && progress > 0f) {
+                val d = dabs[done]
+                drawPath(dabPath(d, ((d.size / 3) * progress).toInt().coerceAtLeast(1)), accent)
+            }
+            return@scale
+        }
         outlines.forEachIndexed { i, p ->
             when {
                 i < done -> drawPath(p, ink)
@@ -201,3 +220,10 @@ private fun StrokeCanvas(
     }
 }
 
+
+/** The first [count] dabs (x, y, radius) as one path of circles. */
+private fun dabPath(d: FloatArray, count: Int): androidx.compose.ui.graphics.Path {
+    val p = android.graphics.Path()
+    for (k in 0 until count.coerceAtMost(d.size / 3)) p.addCircle(d[3 * k], d[3 * k + 1], d[3 * k + 2], android.graphics.Path.Direction.CW)
+    return p.asComposePath()
+}
