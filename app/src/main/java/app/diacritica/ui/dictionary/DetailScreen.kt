@@ -109,7 +109,6 @@ fun DetailScreen(
                 if (lang == Lang.ZH) app.diacritica.ui.components.HanziBreakdown(
                     info.word, info.pinyin, Modifier.padding(top = 4.dp, bottom = 4.dp),
                     onOpen = { ch -> onPivot(Lang.ZH, ch) },
-                    strokeOrder = true,
                 )
                 PolyButton("Look up from ${lang.englishName}", { onPivot(lang, info.word) }, primary = false)
             }
@@ -144,6 +143,10 @@ fun DetailScreen(
                 )
                 fetchMessage?.let { Text(it, style = captionStyle(Diacritica.colors.error)) }
             }
+        }
+        // Last for a Mandarin word: the stroke order of each character.
+        if (lang == Lang.ZH) item("strokes") {
+            app.diacritica.ui.components.StrokeOrderSection(info.word, Modifier.padding(horizontal = Diacritica.spacing.screen, vertical = 8.dp))
         }
         item { Gap(24.dp) }
     }

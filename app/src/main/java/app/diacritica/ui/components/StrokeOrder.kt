@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -52,18 +55,38 @@ import kotlinx.coroutines.launch
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun StrokeOrderSection(word: String, modifier: Modifier = Modifier) {
+fun StrokeOrderSection(word: String, modifier: Modifier = Modifier, label: Boolean = true) {
     val chars = remember(word) {
         buildList { var i = 0; while (i < word.length) { val cp = word.codePointAt(i); if (Han.isHan(cp) && cp !in 0x3000..0x303F && cp !in 0xFF01..0xFF65) add(String(Character.toChars(cp))); i += Character.charCount(cp) } }.distinct()
     }
     if (chars.isEmpty()) return
     var tab by remember(word) { mutableIntStateOf(0) }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        SectionLabel("Stroke order")
+        if (label) SectionLabel("Stroke order")
         if (chars.size > 1) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             chars.forEachIndexed { i, ch -> PolyChip(ch, tab == i, { tab = i }) }
         }
         androidx.compose.runtime.key(chars[tab]) { StrokeOrder(chars[tab]) }
+    }
+}
+
+/** "Stroke order ▸": opens the stroke order of [word]'s characters in place (Dictionary results). */
+@Composable
+fun StrokeOrderToggle(word: String, modifier: Modifier = Modifier) {
+    if (word.none { Han.isHan(it.code) }) return
+    val c = Diacritica.colors
+    var open by androidx.compose.runtime.saveable.rememberSaveable(word) { mutableStateOf(false) }
+    Column(modifier.fillMaxWidth()) {
+        Row(
+            Modifier.padding(top = 4.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
+                .clickable(role = androidx.compose.ui.semantics.Role.Button) { open = !open }.padding(vertical = 6.dp, horizontal = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            androidx.compose.material3.Icon(PolyIcons.Pencil, contentDescription = null, tint = c.accent, modifier = Modifier.size(16.dp))
+            androidx.compose.foundation.layout.Spacer(Modifier.width(6.dp))
+            Text(if (open) "Hide stroke order" else "Stroke order ▸", style = captionStyle(c.accent))
+        }
+        if (open) StrokeOrderSection(word, label = false)
     }
 }
 
@@ -110,7 +133,10 @@ fun StrokeOrder(char: String, size: Dp = 220.dp) {
 
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(Modifier.size(size).semantics { contentDescription = "Stroke order of $char: $n strokes" }) {
-            StrokeCanvas(g, done, if (playing && done < n) progress.value else 0f, Modifier.size(size), c.ink, c.accent, c.line)
+            // A stroke is drawn only while it's being animated (below 1): at 1 it has just finished and is
+            // about to count as done, so the next stroke never shows filled in before its turn.
+            val p = progress.value
+            StrokeCanvas(g, done, if (playing && done < n && p < 1f) p else 0f, Modifier.size(size), c.ink, c.accent, c.line)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             PolyIconButton(PolyIcons.ChevronLeft, "Previous stroke", { show(done - 1) }, tint = c.accent)
