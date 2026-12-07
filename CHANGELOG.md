@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Stroke order is drawn in a **brush** style: each stroke is written along its middle like a pen, landing with a little press, full in the body and tapering as it lifts off; dots swell. **Print** (the font's outlines, as before) is a tap away; the choice is remembered.
 - Stroke order: at the very bottom of a Mandarin lookup. Dictionary results and the word sheet have a small *Stroke order ▸* toggle that opens it in place; the Dictionary entry shows it last. Fix: a stroke no longer appears filled in for a moment before it is drawn.
 - Fix: stroke order showed "No stroke data" for every character. The build unpacks the bundled data files and renames them, so the app looked for the wrong file names.
 - Stroke order: Chinese words in the Dictionary and the word sheet show each character's strokes in order, one tab per character, drawn in a practice grid. Play replays it; ‹ and › step stroke by stroke. Bundled for about 9,500 characters (simplified and traditional), offline.
