@@ -31,4 +31,25 @@ class BrushStrokeTest {
     @Test fun singlePointStillDraws() {
         assertEquals(3, BrushStroke.dabs(listOf(floatArrayOf(512f, 512f))).size)
     }
+
+    @Test fun penIsEven() {
+        val w = listOf(0.1f, 0.3f, 0.5f, 0.7f).map { BrushStroke.width(it, 600f, app.diacritica.settings.StrokeStyle.PEN) }
+        assertTrue(w.max() - w.min() < 0.1f)
+    }
+
+    @Test fun kaishuPressesAtCorners() {
+        // A 横折: across, then down. The dabs near the corner are bigger than those mid-way along the top.
+        val d = BrushStroke.dabs(listOf(floatArrayOf(100f, 800f), floatArrayOf(600f, 800f), floatArrayOf(600f, 200f)), app.diacritica.settings.StrokeStyle.KAISHU, step = 10f)
+        val radii = (0 until d.size / 3).map { d[3 * it + 2] }
+        val atCorner = radii[50]
+        val midTop = radii[25]
+        assertTrue(atCorner > midTop * 1.15f)
+    }
+
+    @Test fun kaishuDabIsFlatAndTilted() {
+        val o = BrushStroke.kaishuDab(0f, 0f, 10f, n = 4)
+        // The first point lies on the long axis, at the brush angle.
+        assertEquals(10f * kotlin.math.cos(BrushStroke.KAISHU_ANGLE), o[0], 0.01f)
+        assertEquals(10f * kotlin.math.sin(BrushStroke.KAISHU_ANGLE), o[1], 0.01f)
+    }
 }

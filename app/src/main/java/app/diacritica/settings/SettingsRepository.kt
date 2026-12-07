@@ -41,6 +41,14 @@ val DEFAULT_NAV_TABS = listOf("dictionary", "reader", "rehearse", "review")
 
 enum class PinyinMode { ALL, RARE, OFF }
 
+/** How stroke order is drawn (Dictionary, word sheet): see [app.diacritica.data.BrushStroke]. */
+enum class StrokeStyle(val label: String, val blurb: String) {
+    BRUSH("Brush", "A soft pen: a light press, then lifting off"),
+    KAISHU("Kaishu", "A brush held at an angle, like 楷书: thin across, thick down, pressed corners"),
+    PEN("Pen", "An even line, like everyday handwriting"),
+    PRINT("Print", "The printed Kai font's outlines"),
+}
+
 enum class PopupLayout(val label: String) { SHEET("Bottom sheet"), FLOATING("Floating card"), TOOLTIP("Tooltip") }
 enum class ReaderLayout(val label: String) {
     TOP_BOTTOM("Top / bottom"), SIDE_BY_SIDE("Side by side"), INTERLINEAR("Interlinear"), NUMBERED("Numbered split"),
@@ -79,6 +87,7 @@ data class AppSettings(
     val textScale: Float = 1f,
     /** Extra size for Chinese characters, on top of [textScale]. */
     val hanScale: Float = 1.15f,
+    val strokeStyle: StrokeStyle = StrokeStyle.BRUSH,
     val languageColors: Boolean = false,
     val languageOrder: List<Lang> = Lang.defaultOrder,
     val enabled: Set<Lang> = Lang.defaultOrder.toSet(),
@@ -219,6 +228,7 @@ class SettingsRepository(private val context: Context) {
         val readerPinyinMode = stringPreferencesKey("reader_pinyin_mode")
         val readerPinyinTop = intPreferencesKey("reader_pinyin_top")
         val readerPopup = stringPreferencesKey("layout_word_popup")
+        val strokeStyle = stringPreferencesKey("stroke_style")
         val readerSplit = floatPreferencesKey("reader_split")
         val bookTextSize = intPreferencesKey("book_text_size")
         val bookLineSpacing = floatPreferencesKey("book_line_spacing")
@@ -289,6 +299,7 @@ class SettingsRepository(private val context: Context) {
                 ?: if (p[K.readerPinyin] == false) PinyinMode.OFF else d.readerPinyinMode,
             readerPinyinTop = p[K.readerPinyinTop] ?: d.readerPinyinTop,
             readerPopup = enumOr(p[K.readerPopup], d.readerPopup),
+            strokeStyle = enumOr(p[K.strokeStyle], d.strokeStyle),
             readerSplit = (p[K.readerSplit] ?: d.readerSplit).coerceIn(0.2f, 0.8f),
             bookTextSize = (p[K.bookTextSize] ?: d.bookTextSize).coerceIn(13, 32),
             bookLineSpacing = (p[K.bookLineSpacing] ?: d.bookLineSpacing).coerceIn(1.2f, 2.2f),
@@ -379,6 +390,7 @@ class SettingsRepository(private val context: Context) {
         if (top != null) it[K.readerPinyinTop] = top
     }
     suspend fun setReaderPopup(v: PopupLayout) = context.dataStore.edit { it[K.readerPopup] = v.name }
+    suspend fun setStrokeStyle(v: StrokeStyle) = context.dataStore.edit { it[K.strokeStyle] = v.name }
     suspend fun setHome(order: List<String>, hidden: Set<String>) = context.dataStore.edit {
         it[K.homeOrder] = order.filter { id -> id in HOME_TILES }.distinct().joinToString(",")
         it[K.homeHidden] = hidden.filter { id -> id in HOME_TILES }.joinToString(",")

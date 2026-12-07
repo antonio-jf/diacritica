@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Stroke order styles, chosen in Settings › Appearance › Stroke order style: **Brush** (soft pen, as before), **Kaishu** (a brush held at an angle, like 楷书 calligraphy: thin horizontals, thick verticals, pressed corners), **Pen** (an even line, like everyday handwriting) and **Print** (the Kai font's outlines). The Brush/Print chips under the animation are gone.
 - Stroke order is drawn in a **brush** style: each stroke is written along its middle like a pen, landing with a little press, full in the body and tapering as it lifts off; dots swell. **Print** (the font's outlines, as before) is a tap away; the choice is remembered.
 - Stroke order: at the very bottom of a Mandarin lookup. Dictionary results and the word sheet have a small *Stroke order ▸* toggle that opens it in place; the Dictionary entry shows it last. Fix: a stroke no longer appears filled in for a moment before it is drawn.
 - Fix: stroke order showed "No stroke data" for every character. The build unpacks the bundled data files and renames them, so the app looked for the wrong file names.
