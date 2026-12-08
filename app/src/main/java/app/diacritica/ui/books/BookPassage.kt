@@ -230,6 +230,16 @@ internal fun BreakdownBody(
                     Text(w.meaning + (w.lemma?.let { "  ($it)" } ?: ""), style = bodyStyle(size = 15.sp))
                     w.role?.let { Text(it, style = captionStyle()) }
                 }
+                // Saves the dictionary form (lemma) when there is one, like "Worth learning".
+                val word = (w.lemma ?: w.text).trim()
+                if (word.any { it.isLetter() }) {
+                    val isSaved = "${bookLang.code}:$word" in saved
+                    PolyIconButton(
+                        if (isSaved) PolyIcons.StarFilled else PolyIcons.Star, if (isSaved) "Remove from saved" else "Save word",
+                        onClick = { onSaveVocab(app.diacritica.mybooks.VocabItem(word = word, reading = w.reading, meaning = w.meaning)) },
+                        tint = if (isSaved) c.savedStar else c.inkMuted,
+                    )
+                }
             }
         }
     }

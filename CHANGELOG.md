@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Books and Reader explanations: every word in *Word by word* has a star to save it (its dictionary form when it has one), like *Worth learning*.
 - Chinese characters: two more fonts under Settings › Appearance › Chinese characters, next to Sans and Serif: **WenKai · 文楷** (LXGW WenKai GB, a friendly handwritten Kai) and **Kaiti · 楷体** (AR PL UKai, the classic textbook Kai, like the flavour text on old Chinese Magic cards). They aren't in the app: tapping one downloads it (about 13 MB and 10 MB) and switches to it. They also show under Data packs, where you can remove them. Published to the data-packs release by the new *Font packs* workflow.
 - Stroke order styles, chosen in Settings › Appearance › Stroke order style: **Brush** (soft pen, as before), **Kaishu** (a brush held at an angle, like 楷书 calligraphy: thin horizontals, thick verticals, pressed corners), **Pen** (an even line, like everyday handwriting) and **Print** (the Kai font's outlines). The Brush/Print chips under the animation are gone.
 - Stroke order is drawn in a **brush** style: each stroke is written along its middle like a pen, landing with a little press, full in the body and tapering as it lifts off; dots swell. **Print** (the font's outlines, as before) is a tap away; the choice is remembered.
