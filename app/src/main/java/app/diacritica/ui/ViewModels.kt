@@ -63,6 +63,36 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
     fun setTheme(t: ThemeId) = edit { c.settings.setTheme(t) }
     fun applyTheme(base: ThemeId, accent: AccentChoice, custom: app.diacritica.settings.ThemeCustom) = edit { c.settings.applyTheme(base, accent, custom) }
     fun setThemeCustom(v: app.diacritica.settings.ThemeCustom) = edit { c.settings.setThemeCustom(v) }
+
+    /** Chinese fonts being downloaded, with progress 0..1. */
+    private val _hanFontProgress = MutableStateFlow<Map<app.diacritica.settings.HanFont, Float>>(emptyMap())
+    val hanFontProgress: StateFlow<Map<app.diacritica.settings.HanFont, Float>> = _hanFontProgress.asStateFlow()
+    private val hanFontJobs = HashMap<app.diacritica.settings.HanFont, kotlinx.coroutines.Job>()
+
+    /** Downloads the font pack for [h] and switches to it when done; calling again while it runs cancels it. */
+    fun downloadHanFont(h: app.diacritica.settings.HanFont) {
+        val id = h.packId ?: return
+        hanFontJobs[h]?.takeIf { it.isActive }?.let { it.cancel(); return }
+        _hanFontProgress.value = _hanFontProgress.value + (h to 0f)
+        hanFontJobs[h] = viewModelScope.launch {
+            try {
+                val pack = c.packs.catalog().packs.firstOrNull { it.id == id }
+                    ?: throw java.io.IOException("${h.label.substringBefore(" ·")} isn't published yet. Try again later.")
+                c.packs.install(pack) { done, total ->
+                    _hanFontProgress.value = _hanFontProgress.value + (h to if (total > 0) (done.toFloat() / total).coerceIn(0f, 1f) else 0f)
+                }
+                val now = c.settings.settings.first().themeCustom
+                c.settings.setThemeCustom(now.copy(han = h))
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _message.value = if (!c.online.isOnline()) "You're offline. Connect to download the font."
+                else e.message ?: "Couldn't download the font."
+            } finally {
+                _hanFontProgress.value = _hanFontProgress.value - h
+            }
+        }
+    }
     /** Saves the current theme under [name] (replacing one with the same name). */
     fun saveTheme(s: AppSettings, name: String) = edit {
         val t = app.diacritica.settings.SavedTheme(app.diacritica.settings.SavedTheme.clean(name), s.theme, s.accent, s.themeCustom)

@@ -36,6 +36,21 @@ class Packs(unittest.TestCase):
             self.assertEqual(p["sha256"], hashlib.sha256(open(gz, "rb").read()).hexdigest())
             self.assertEqual(gzip.open(gz).read(), open(db, "rb").read())
 
+    def test_font_pack(self):
+        with tempfile.TemporaryDirectory() as d:
+            ttf = os.path.join(d, "a.ttf")
+            open(ttf, "wb").write(b"\x00\x01\x00\x00" + b"x" * 100)
+            out = os.path.join(d, "dist")
+            subprocess.run([sys.executable, os.path.join(HERE, "make_packs.py"), "--out", out, "--font", f"font-wenkai={ttf}",
+                            "--version", "1.5"], check=True, capture_output=True)
+            p = json.load(open(os.path.join(out, "packs.json")))["packs"][0]
+            self.assertEqual((p["id"], p["kind"], p["version"], p["languages"]), ("font-wenkai", "font", "1.5", ["zh"]))
+            self.assertTrue(p["url"].endswith("/font-wenkai.ttf.gz"))
+            self.assertEqual(gzip.open(os.path.join(out, "font-wenkai.ttf.gz")).read(), open(ttf, "rb").read())
+            ttc = os.path.join(d, "b.ttc"); open(ttc, "wb").write(b"ttcf" + b"x" * 100)
+            r = subprocess.run([sys.executable, os.path.join(HERE, "make_packs.py"), "--out", out, "--font", f"font-kaiti={ttc}"], capture_output=True)
+            self.assertNotEqual(r.returncode, 0)
+
     def test_rejects_non_dictionary(self):
         with tempfile.TemporaryDirectory() as d:
             db = os.path.join(d, "x.db"); sqlite3.connect(db).close()

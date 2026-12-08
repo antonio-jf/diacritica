@@ -1,0 +1,53 @@
+# Publishes the optional Chinese fonts (Appearance › Chinese characters) as data packs on the "data-packs" release.
+# They are downloaded on demand from the app, so the APK stays the same size.
+# Runs when this file changes on main, or by hand: Actions › "Font packs" › Run workflow.
+name: Font packs
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/font-packs.yml]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data-packs
+  cancel-in-progress: false
+
+jobs:
+  fonts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download fonts
+        working-directory: pipeline
+        run: |
+          set -euo pipefail
+          mkdir -p fonts
+          # LXGW WenKai GB (SIL OFL 1.1), mainland character forms.
+          curl -fL --retry 3 -o fonts/wenkai.ttf https://github.com/lxgw/LxgwWenkaiGB/releases/latest/download/LXGWWenKaiGB-Regular.ttf
+          # AR PL UKai (Arphic Public License); the .ttc holds CN/HK/TW faces, keep the mainland (CN) one.
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-arphic-ukai
+          pip install -q fonttools
+          python3 -c "from fontTools.ttLib import TTCollection; c = TTCollection('/usr/share/fonts/truetype/arphic/ukai.ttc'); f = c.fonts[0]; assert 'CN' in f['name'].getDebugName(4); f.save('fonts/kaiti.ttf')"
+          ls -la fonts
+
+      - name: Publish
+        working-directory: pipeline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          gh release download data-packs -p packs.json -O build/packs.old.json
+          python3 make_packs.py --out dist --font font-wenkai=fonts/wenkai.ttf --font font-kaiti=fonts/kaiti.ttf \
+            --version "$(date -u +%Y-%m-%d)" --merge build/packs.old.json
+          gh release upload data-packs dist/font-wenkai.ttf.gz dist/font-kaiti.ttf.gz dist/packs.json --clobber

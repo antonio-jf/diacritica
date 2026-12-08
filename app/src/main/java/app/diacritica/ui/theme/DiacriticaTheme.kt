@@ -13,6 +13,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalContext
@@ -44,7 +46,9 @@ fun rememberTokens(
         ThemeMode.DARK -> true
     }
     val context = LocalContext.current
-    return remember(theme, dark, accent, languageColors, custom) { buildTokens(context, theme, custom, dark, accent, languageColors) }
+    HanFonts.init(context)
+    val hanFonts by HanFonts.installed.collectAsState()
+    return remember(theme, dark, accent, languageColors, custom, hanFonts) { buildTokens(context, theme, custom, dark, accent, languageColors) }
 }
 
 /** The colors a preset plus changes uses, before the accent choice (for swatches in Appearance). */
@@ -102,7 +106,7 @@ fun buildTokens(
             (custom.display ?: Themes.displayFontOf(theme)) == app.diacritica.settings.FontChoice.SERIF -> Fonts.sourceSerif
             else -> body
         },
-        han = if (custom.han == app.diacritica.settings.HanFont.SERIF) androidx.compose.ui.text.font.FontFamily.Serif else null,
+        han = HanFonts.family(context, custom.han),
     )
     return PolyTokens(
         id = theme.name + if (custom.isEmpty) "" else ":" + custom.encode(),

@@ -1,5 +1,6 @@
 package app.diacritica.ui.settings
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.os.Build
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -196,15 +197,27 @@ fun ThemeBuilder(s: AppSettings, vm: SettingsViewModel) {
             }
         }
     }
-    Part("Chinese characters", "Serif uses your phone's Song-style font, if it has one.") {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val hanInstalled by app.diacritica.ui.theme.HanFonts.installed.collectAsStateWithLifecycle()
+    val hanProgress by vm.hanFontProgress.collectAsStateWithLifecycle()
+    Part("Chinese characters", "Serif uses your phone's Song-style font, if it has one. WenKai and Kaiti are downloaded when you pick them (about 10–13 MB each).") {
         HanFont.entries.forEach { h ->
-            val sel = (cu.han ?: HanFont.SANS) == h
-            Option(sel, { set(cu.copy(han = h.takeIf { it != HanFont.SANS })) }) {
-                Text(
-                    "汉字", style = TextStyle(fontFamily = if (h == HanFont.SERIF) FontFamily.Serif else FontFamily.Default, fontSize = 18.sp, color = c.ink),
-                )
+            val ready = h.packId == null || h.packId in hanInstalled
+            val chosen = (cu.han ?: HanFont.SANS).let { if (it.packId == null || it.packId in hanInstalled) it else HanFont.SANS }
+            val sel = chosen == h
+            val progress = hanProgress[h]
+            Option(sel, { if (ready) set(cu.copy(han = h.takeIf { it != HanFont.SANS })) else vm.downloadHanFont(h) }) {
+                val family = remember(h, ready) { app.diacritica.ui.theme.HanFonts.family(ctx, h) ?: FontFamily.Default }
+                Text("汉字", style = TextStyle(fontFamily = family, fontSize = 18.sp, color = if (ready) c.ink else c.inkMuted))
                 Spacer(Modifier.width(6.dp))
-                OptionLabel(h.label.substringBefore(" ·"), sel)
+                OptionLabel(
+                    h.label.substringBefore(" ·") + when {
+                        progress != null -> " · ${(progress * 100).toInt()}%"
+                        !ready -> " ↓"
+                        else -> ""
+                    },
+                    sel,
+                )
             }
         }
     }
