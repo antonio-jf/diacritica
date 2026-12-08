@@ -208,7 +208,8 @@ fun ThemeBuilder(s: AppSettings, vm: SettingsViewModel) {
             val progress = hanProgress[h]
             Option(sel, { if (ready) set(cu.copy(han = h.takeIf { it != HanFont.SANS })) else vm.downloadHanFont(h) }) {
                 val family = remember(h, ready) { app.diacritica.ui.theme.HanFonts.family(ctx, h) ?: FontFamily.Default }
-                Text("汉字", style = TextStyle(fontFamily = family, fontSize = 18.sp, color = if (ready) c.ink else c.inkMuted))
+                // Plain Material text: the app's Text would swap in the chosen Chinese font and every chip would look the same.
+                androidx.compose.material3.Text("汉字", style = TextStyle(fontFamily = family, fontSize = 18.sp, color = if (ready) c.ink else c.inkMuted))
                 Spacer(Modifier.width(6.dp))
                 OptionLabel(
                     h.label.substringBefore(" ·") + when {
