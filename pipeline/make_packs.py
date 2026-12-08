@@ -51,6 +51,40 @@ PACKS = {
     ),
 }
 
+# Optional fonts for Chinese characters (Appearance › Chinese characters). Downloaded on demand, never bundled.
+FONTS = {
+    "font-wenkai": dict(
+        title="Chinese font · WenKai 文楷",
+        description="LXGW WenKai GB: a friendly, handwritten Kai style with mainland character forms. For books, the Reader and the dictionary.",
+        license="SIL Open Font License 1.1 (LXGW WenKai)",
+    ),
+    "font-kaiti": dict(
+        title="Chinese font · Kaiti 楷体",
+        description="AR PL UKai: the classic textbook Kai, same family as the stroke-order data.",
+        license="Arphic Public License (AR PL UKai)",
+    ),
+}
+
+
+def font_pack(pack_id: str, path: str, out: str, base_url: str, version: str | None) -> dict:
+    info = FONTS[pack_id]
+    with open(path, "rb") as fh:
+        head = fh.read(4)
+    if head not in (b"\x00\x01\x00\x00", b"OTTO", b"true"):
+        sys.exit(f"{path} isn't a single TrueType/OpenType font (collections must be split first)")
+    file = f"{pack_id}.ttf.gz"
+    target = os.path.join(out, file)
+    with open(path, "rb") as src, gzip.open(target, "wb", compresslevel=9) as dst:
+        shutil.copyfileobj(src, dst, 1 << 20)
+    entry = {
+        "id": pack_id, "kind": "font", "title": info["title"], "description": info["description"],
+        "version": version or "1", "url": base_url.rstrip("/") + "/" + file,
+        "bytes": os.path.getsize(target), "installedBytes": os.path.getsize(path),
+        "sha256": sha256(target), "languages": ["zh"], "license": info["license"],
+    }
+    print(f"{pack_id}: {entry['installedBytes'] / 1e6:.1f} MB → {entry['bytes'] / 1e6:.1f} MB ({file})", file=sys.stderr)
+    return entry
+
 
 def meta(db: str) -> dict[str, str]:
     try:
@@ -114,12 +148,19 @@ def main() -> None:
     p.add_argument("--merge", help="existing packs.json: keep its other packs, replace only the ones built now")
     for k in PACKS:
         p.add_argument(f"--{k}", help=f"path to the {k} database")
+    p.add_argument("--font", action="append", default=[], metavar="ID=PATH",
+                   help=f"a font pack, e.g. font-wenkai=LXGWWenKaiGB-Regular.ttf ({', '.join(FONTS)})")
     a = p.parse_args()
     os.makedirs(a.out, exist_ok=True)
     base = f"https://github.com/{a.repo}/releases/download/{a.tag}"
     entries = [pack(k, getattr(a, k), a.out, base, a.version) for k in PACKS if getattr(a, k)]
+    for spec in a.font:
+        fid, _, path = spec.partition("=")
+        if fid not in FONTS or not path:
+            p.error(f"--font wants ID=PATH with ID one of {', '.join(FONTS)}")
+        entries.append(font_pack(fid, path, a.out, base, a.version))
     if not entries:
-        p.error("pass at least one of --dictionary, --sentences, --corpora")
+        p.error("pass at least one of --dictionary, --sentences, --corpora, --books, --font")
     if a.merge:
         with open(a.merge, encoding="utf-8") as fh:
             old = json.load(fh).get("packs", [])

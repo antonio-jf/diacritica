@@ -3,6 +3,7 @@ package app.diacritica.packs
 import android.content.Context
 import app.diacritica.data.DictionaryDatabase
 import app.diacritica.rehearse.SentenceRepository
+import app.diacritica.ui.theme.HanFonts
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -108,6 +109,7 @@ class PackManager(
                 "sentences" -> File(dir, sentences.packFile.name + ".tmp")
                 "corpora" -> File(dir, corpora.packFile.name + ".tmp")
                 "books" -> File(dir, books.packFile.name + ".tmp")
+                "font" -> File(HanFonts.dir(context), "${p.id}.ttf.tmp")
                 else -> throw IOException("This version of the app doesn't know “${p.kind}” packs. Update the app.")
             }
             (if (p.url.endsWith(".gz")) GZIPInputStream(part.inputStream().buffered()) else part.inputStream().buffered()).use { input ->
@@ -120,6 +122,11 @@ class PackManager(
                 "sentences" -> replace(target, sentences)
                 "corpora" -> replace(target, corpora)
                 "books" -> { books.reload(); if (!target.renameTo(books.packFile)) { target.copyTo(books.packFile, overwrite = true); target.delete() }; books.reload() }
+                "font" -> {
+                    val dest = HanFonts.file(context, p.id)
+                    if (!target.renameTo(dest)) { target.copyTo(dest, overwrite = true); target.delete() }
+                    HanFonts.refresh(context)
+                }
             }
             setInstalled(p.id, p.version)
         } finally {
@@ -140,6 +147,7 @@ class PackManager(
             "sentences" -> { sentences.reload(); sentences.packFile.delete(); sentences.reload() }
             "corpora" -> { corpora.reload(); corpora.packFile.delete(); corpora.reload() }
             "books" -> { books.reload(); books.packFile.delete(); books.reload() }
+            "font" -> { HanFonts.file(context, p.id).delete(); HanFonts.refresh(context) }
         }
         setInstalled(p.id, null)
     }

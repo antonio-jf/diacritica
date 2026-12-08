@@ -8,8 +8,13 @@ enum class FontChoice(val label: String) {
     SERIF("Source Serif"), INTER("Inter"), JAKARTA("Jakarta"), PLEX("IBM Plex"), GROTESK("Space Grotesk"), SYSTEM("System"),
 }
 
-/** Font for Chinese characters. Serif uses the phone's Song-style font (Noto Serif CJK) when it has one. */
-enum class HanFont(val label: String) { SANS("Sans · 黑体"), SERIF("Serif · 宋体") }
+/**
+ * Font for Chinese characters. Serif uses the phone's Song-style font (Noto Serif CJK) when it has one;
+ * fonts with a [packId] are downloaded as data packs (see HanFonts) and fall back to Sans until then.
+ */
+enum class HanFont(val label: String, val packId: String? = null) {
+    SANS("Sans · 黑体"), SERIF("Serif · 宋体"), WENKAI("WenKai · 文楷", "font-wenkai"), KAITI("Kaiti · 楷体", "font-kaiti"),
+}
 
 /** Background and color family, each with light and dark versions and its own accents. */
 enum class PaletteId(val label: String) {
