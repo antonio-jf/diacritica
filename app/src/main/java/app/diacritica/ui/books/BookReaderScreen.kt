@@ -120,7 +120,7 @@ fun BookReaderScreen(
     val notes by vm.notes.collectAsStateWithLifecycle()
     val marks by vm.marks.collectAsStateWithLifecycle()
     val highlights by vm.highlights.collectAsStateWithLifecycle()
-    val visibleP by vm.visibleParagraph.collectAsStateWithLifecycle()
+    val pos by vm.position.collectAsStateWithLifecycle()
     LaunchedEffect(bookId) { vm.open(bookId) }
     // The normal Android selection, with the app's own toolbar (see BookSelection.kt).
     val realClipboard = androidx.compose.ui.platform.LocalClipboardManager.current
@@ -152,7 +152,7 @@ fun BookReaderScreen(
                     style = bodyStyle(size = 15.sp).copy(fontWeight = FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
-            val bookmarked = marks.any { it.chapter == st.chapter && it.paragraph == visibleP }
+            val bookmarked = marks.any { it.isAt(st.chapter, pos) }
             PolyIconButton(
                 if (bookmarked) PolyIcons.BookmarkFilled else PolyIcons.Bookmark, if (bookmarked) "Remove bookmark" else "Bookmark this page",
                 vm::toggleBookmark, tint = if (bookmarked) c.accent else c.ink,
@@ -202,12 +202,40 @@ fun BookReaderScreen(
         // Index 0 is the "previous chapter" row, so paragraph i is item i + 1.
         var restored by remember { mutableStateOf(-1) }
         LaunchedEffect(st.chapter, st.jump) {
-            list.scrollToItem((st.scrollTo + 1).coerceAtMost(st.paragraphs.size))
+            val item = (st.scrollTo + 1).coerceAtMost(st.paragraphs.size)
+            list.scrollToItem(item)
+            // A long paragraph runs for pages: scroll down into it. Its height is known once it's laid out, and a
+            // Chinese paragraph grows when its words (and pinyin) arrive, so wait until the height settles.
+            if (st.scrollWithin > 0f) {
+                fun height() = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == item }?.size
+                var last = -1
+                var steady = 0
+                var tries = 0
+                while (steady < 2 && tries < 20) {
+                    kotlinx.coroutines.delay(50)
+                    val h = height() ?: 0
+                    if (h > 0 && h == last) steady++ else steady = 0
+                    last = h
+                    tries++
+                }
+                if (last > 0) list.scrollToItem(item, (last * st.scrollWithin).toInt())
+            }
             restored = st.jump * 10_000 + st.chapter
         }
+        val paragraphCount by rememberUpdatedState(st.paragraphs.size)
         LaunchedEffect(list, restored) {
             if (restored < 0) return@LaunchedEffect
-            snapshotFlow { list.firstVisibleItemIndex }.distinctUntilChanged().collect { i -> vm.visible((i - 1).coerceAtLeast(0)) }
+            snapshotFlow {
+                // Index 0 is the spacer and the last item the "end of chapter" line: those count as a paragraph's start.
+                val i = list.firstVisibleItemIndex
+                val info = list.layoutInfo
+                val h = info.visibleItemsInfo.firstOrNull { it.index == i }?.size ?: 0
+                val isParagraph = i in 1..paragraphCount && h > 0
+                val within = if (isParagraph) (list.firstVisibleItemScrollOffset.toFloat() / h).coerceIn(0f, 1f) else 0f
+                val page = if (isParagraph) (info.viewportEndOffset - info.viewportStartOffset).toFloat() / h else 1f
+                // Rounded, so a scroll of a few pixels doesn't save a new position.
+                ReadPos((i - 1).coerceIn(0, (paragraphCount - 1).coerceAtLeast(0)), kotlin.math.round(within * 200f) / 200f, page)
+            }.distinctUntilChanged { a, b -> a.paragraph == b.paragraph && a.within == b.within }.collect { vm.visible(it) }
         }
         val size = settings.bookTextSize.sp
         val style = TextStyle(
@@ -359,7 +387,7 @@ fun BookReaderScreen(
             NotesSheet(
                 notes, marks, st.chapters.map { it.title },
                 onOpen = { n -> notesOpen = false; vm.openNote(n) }, onDelete = vm::deleteNote,
-                onOpenMark = { m -> notesOpen = false; vm.goToChapter(m.chapter, m.paragraph) }, onDeleteMark = vm::deleteMark,
+                onOpenMark = { m -> notesOpen = false; vm.goToChapter(m.chapter, m.paragraph, m.within) }, onDeleteMark = vm::deleteMark,
             )
         }
     }

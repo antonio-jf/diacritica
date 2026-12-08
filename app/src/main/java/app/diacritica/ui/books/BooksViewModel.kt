@@ -52,12 +52,24 @@ data class BookReaderState(
     val paragraphs: List<BookParagraph> = emptyList(),
     /** Paragraph to scroll to when the chapter appears; bumps [jump] so the screen scrolls again. */
     val scrollTo: Int = 0,
+    /** How far into that paragraph to scroll, 0–1. */
+    val scrollWithin: Float = 0f,
     val jump: Int = 0,
     val loading: Boolean = true,
     val searchResults: List<BookSearchHit>? = null,
     /** A short confirmation shown above the bottom of the page. */
     val message: String? = null,
 )
+
+/**
+ * Where the top of the screen is: a paragraph of the current chapter, how far into it (0–1), and how much of the
+ * paragraph one screen shows ([page] > 1 when the whole paragraph fits).
+ */
+data class ReadPos(val paragraph: Int = 0, val within: Float = 0f, val page: Float = 1f)
+
+/** True if [m] is on the screen at [pos]: same paragraph, and (in a long paragraph) within half a screen of it. */
+fun app.diacritica.mybooks.BookMark.isAt(chapter: Int, pos: ReadPos): Boolean =
+    this.chapter == chapter && paragraph == pos.paragraph && kotlin.math.abs(within - pos.within) <= pos.page / 2f
 
 /** Selected text: a character range [start, end) in one paragraph of the current chapter. */
 data class Selection(val chapter: Int, val paragraph: Int, val start: Int, val end: Int, val text: String? = null)
@@ -127,9 +139,9 @@ class BooksViewModel(private val c: AppContainer) : ViewModel() {
         list.filter { it.highlight }.groupBy({ "${it.chapter}:${it.paragraph}" }, { it.passage })
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
 
-    /** The first paragraph on screen, for bookmarks. */
-    private val _visible = MutableStateFlow(0)
-    val visibleParagraph: StateFlow<Int> = _visible.asStateFlow()
+    /** The top of the screen, for bookmarks. */
+    private val _visible = MutableStateFlow(ReadPos())
+    val position: StateFlow<ReadPos> = _visible.asStateFlow()
 
     /** Furthest paragraph reached (whole-book index); moving past it counts words as read. */
     private var furthest = 0
@@ -174,32 +186,35 @@ class BooksViewModel(private val c: AppContainer) : ViewModel() {
             val chapters = c.bookshelf.chapters(id)
             val ch = book.chapter.coerceIn(0, (chapters.size - 1).coerceAtLeast(0))
             val paras = c.bookshelf.paragraphs(id, ch)
-            _reader.value = BookReaderState(book, chapters, ch, paras, scrollTo = book.paragraph.coerceIn(0, (paras.size - 1).coerceAtLeast(0)), loading = false)
+            val p = book.paragraph.coerceIn(0, (paras.size - 1).coerceAtLeast(0))
+            _reader.value = BookReaderState(book, chapters, ch, paras, scrollTo = p, scrollWithin = if (p == book.paragraph) book.within else 0f, loading = false)
             // Books opened before the reading log existed: what was already read doesn't count again.
             furthest = maxOf(book.furthest, (chapters.getOrNull(ch)?.start ?: 0) + book.paragraph)
-            c.bookshelf.setPosition(id, ch, book.paragraph, chapters, book.paragraphs)
+            c.bookshelf.setPosition(id, ch, book.paragraph, book.within, chapters, book.paragraphs)
         }
     }
 
-    fun goToChapter(index: Int, paragraph: Int = 0) {
+    fun goToChapter(index: Int, paragraph: Int = 0, within: Float = 0f) {
         val st = _reader.value
         val book = st.book ?: return
         if (index !in st.chapters.indices) return
         viewModelScope.launch {
             val paras = if (index == st.chapter) st.paragraphs else c.bookshelf.paragraphs(book.id, index)
             _selection.value = null
-            _reader.update { it.copy(chapter = index, paragraphs = paras, scrollTo = paragraph.coerceIn(0, (paras.size - 1).coerceAtLeast(0)), jump = it.jump + 1, searchResults = null) }
-            savePosition(paragraph)
+            val p = paragraph.coerceIn(0, (paras.size - 1).coerceAtLeast(0))
+            val w = if (p == paragraph) within.coerceIn(0f, 1f) else 0f
+            _reader.update { it.copy(chapter = index, paragraphs = paras, scrollTo = p, scrollWithin = w, jump = it.jump + 1, searchResults = null) }
+            savePosition(p, w)
         }
     }
 
     private var saveJob: Job? = null
 
-    /** The first paragraph on screen; saved a moment after scrolling stops. */
-    fun visible(paragraph: Int) {
-        _visible.value = paragraph
+    /** The top of the screen; saved a moment after scrolling stops. */
+    fun visible(pos: ReadPos) {
+        _visible.value = pos
         saveJob?.cancel()
-        saveJob = viewModelScope.launch { delay(700); savePosition(paragraph); logReading(paragraph) }
+        saveJob = viewModelScope.launch { delay(700); savePosition(pos.paragraph, pos.within); logReading(pos.paragraph) }
     }
 
     /** Counts the words of paragraphs newly scrolled past (in this chapter) as read today. */
@@ -222,11 +237,13 @@ class BooksViewModel(private val c: AppContainer) : ViewModel() {
     fun toggleBookmark() {
         val st = _reader.value
         val book = st.book ?: return
-        val p = _visible.value.coerceIn(0, (st.paragraphs.size - 1).coerceAtLeast(0))
-        val existing = marks.value.any { it.chapter == st.chapter && it.paragraph == p }
-        val label = st.paragraphs.getOrNull(p)?.text?.replace('\n', ' ')?.let { if (it.length > 90) it.take(87) + "…" else it } ?: ""
+        val pos = _visible.value
+        val p = pos.paragraph.coerceIn(0, (st.paragraphs.size - 1).coerceAtLeast(0))
+        val within = if (p == pos.paragraph) pos.within else 0f
+        val existing = marks.value.firstOrNull { it.isAt(st.chapter, pos) }?.id
+        val label = st.paragraphs.getOrNull(p)?.text?.let { markLabel(it, within, bookLang() == Lang.ZH) } ?: ""
         viewModelScope.launch {
-            val added = c.bookshelf.toggleMark(book.id, st.chapter, p, label, existing)
+            val added = c.bookshelf.toggleMark(book.id, st.chapter, p, within, label, existing)
             _reader.update { it.copy(message = if (added) "Bookmarked." else "Bookmark removed.") }
         }
     }
@@ -257,10 +274,10 @@ class BooksViewModel(private val c: AppContainer) : ViewModel() {
         }
     }
 
-    private suspend fun savePosition(paragraph: Int) {
+    private suspend fun savePosition(paragraph: Int, within: Float) {
         val st = _reader.value
         val book = st.book ?: return
-        c.bookshelf.setPosition(book.id, st.chapter, paragraph, st.chapters, book.paragraphs)
+        c.bookshelf.setPosition(book.id, st.chapter, paragraph, within, st.chapters, book.paragraphs)
     }
 
     fun search(q: String) {
@@ -579,4 +596,20 @@ class BooksViewModel(private val c: AppContainer) : ViewModel() {
         val text = w.article?.let { a -> if (a.endsWith("'")) a + w.word else "$a ${w.word}" } ?: w.word
         viewModelScope.launch { c.speaker.speak(text, w.lang, c.settings.settings.first().speechRate, false) }
     }
+}
+
+/**
+ * A bookmark's label: the text at [within] (0–1) of a paragraph, from the start of a word (or, in Chinese, a
+ * character), with "…" before it if it isn't the paragraph's start.
+ */
+internal fun markLabel(text: String, within: Float, zh: Boolean): String {
+    val t = text.replace('\n', ' ')
+    var i = (t.length * within.coerceIn(0f, 1f)).toInt().coerceIn(0, t.length)
+    if (i > 0 && !zh) {
+        // Back to the start of the word the position falls in.
+        while (i > 0 && !t[i - 1].isWhitespace()) i--
+    }
+    val rest = t.substring(i).trimStart()
+    val cut = if (rest.length > 90) rest.take(87).trimEnd() + "…" else rest
+    return if (i > 0) "…$cut" else cut
 }

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Books: bookmarks and the place you stopped reading now remember how far down a paragraph you were, not just which paragraph. Books with paragraphs that run for pages (Saramago's *Cecità*, for one) no longer send you back to the top of the paragraph. A bookmark is labelled with the text where it was set, and one paragraph can hold several bookmarks. Bookmarks made before this still open at the start of their paragraph.
 - Fix: the Reader crashed when you looked up some words (e.g. 不复) whose translation is a phrase (“nicht mehr”) with a word that also appears earlier in the other sentence.
 - Chinese characters: two more fonts under Settings › Appearance › Chinese characters, next to Sans and Serif: **WenKai · 文楷** (LXGW WenKai GB, a friendly handwritten Kai) and **Kaiti · 楷体** (AR PL UKai, the classic textbook Kai, like the flavour text on old Chinese Magic cards). They aren't in the app: tapping one downloads it (about 13 MB and 10 MB) and switches to it. They also show under Data packs, where you can remove them. Published to the data-packs release by the new *Font packs* workflow.
 - Stroke order styles, chosen in Settings › Appearance › Stroke order style: **Brush** (soft pen, as before), **Kaishu** (a brush held at an angle, like 楷书 calligraphy: thin horizontals, thick verticals, pressed corners), **Pen** (an even line, like everyday handwriting) and **Print** (the Kai font's outlines). The Brush/Print chips under the animation are gone.
