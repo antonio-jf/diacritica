@@ -18,41 +18,38 @@ object WordMatch {
             // Chinese has no spaces: the longest candidate that appears in the sentence.
             return cands.filter { it in sentence }.maxByOrNull { it.length }
         }
+        // Each word with where it sits in the sentence, so a phrase is cut out by position, never by searching
+        // the text again (a repeated word, or one inside a longer word, used to give an end before the start).
         val tokens = word.findAll(sentence).map { m ->
             // "l'homme" → match on "homme", but highlight what's in the text.
             val t = m.value
             val core = t.substringAfterLast('\'').substringAfterLast('’').ifEmpty { t }
-            Triple(core, TextNorm.normalize(core), core)
+            Token(core, TextNorm.normalize(core), m.range.last + 1 - core.length, m.range.last + 1)
         }.toList()
         if (tokens.isEmpty()) return null
-        val normSentence = " " + tokens.joinToString(" ") { it.second } + " "
 
         // 1) Whole phrase or word, exactly (ignoring case and accents).
         for (c in cands.sortedByDescending { it.length }) {
             val parts = word.findAll(c).map { TextNorm.normalize(it.value) }.toList().filter { it.isNotEmpty() }
-            if (parts.isEmpty()) continue
-            val phrase = parts.joinToString(" ")
-            if (" $phrase " in normSentence) {
-                val first = tokens.indexOfFirst { it.second == parts.first() }
-                if (first >= 0) {
-                    val last = (first + parts.size - 1).coerceAtMost(tokens.lastIndex)
-                    return if (parts.size == 1) tokens[first].third
-                    else sentence.substring(sentence.indexOf(tokens[first].third), sentence.indexOf(tokens[last].third) + tokens[last].third.length)
-                }
-            }
+            if (parts.isEmpty() || parts.size > tokens.size) continue
+            val first = (0..tokens.size - parts.size).firstOrNull { i -> parts.indices.all { k -> tokens[i + k].norm == parts[k] } } ?: continue
+            val last = first + parts.size - 1
+            return sentence.substring(tokens[first].start, tokens[last].end)
         }
         // 2) Same stem: the longest content word of each candidate against each sentence word.
         var best: Pair<String, Int>? = null
         for (c in cands) {
             val key = word.findAll(c).map { TextNorm.normalize(it.value) }.filter { it.length >= 3 }.maxByOrNull { it.length } ?: continue
-            for ((_, norm, original) in tokens) {
-                val p = commonPrefix(key, norm)
-                val shorter = minOf(key.length, norm.length)
-                if (p >= 4 && p >= shorter * 0.6 && (best == null || p > best.second)) best = original to p
+            for (t in tokens) {
+                val p = commonPrefix(key, t.norm)
+                val shorter = minOf(key.length, t.norm.length)
+                if (p >= 4 && p >= shorter * 0.6 && (best == null || p > best.second)) best = t.text to p
             }
         }
         return best?.first
     }
+
+    private class Token(val text: String, val norm: String, val start: Int, val end: Int)
 
     private fun commonPrefix(a: String, b: String): Int {
         var i = 0
