@@ -25,10 +25,10 @@ class Bookshelf(private val context: Context, private val detect: suspend (Strin
     suspend fun paragraphs(id: Long, chapter: Int) = dao.paragraphs(id, chapter)
     suspend fun search(id: Long, q: String) = if (q.isBlank()) emptyList() else dao.search(id, q.trim())
 
-    suspend fun setPosition(id: Long, chapter: Int, paragraph: Int, chapters: List<BookChapter>, total: Int) {
+    suspend fun setPosition(id: Long, chapter: Int, paragraph: Int, within: Float, chapters: List<BookChapter>, total: Int) {
         val start = chapters.getOrNull(chapter)?.start ?: 0
         val progress = if (total <= 0) 0f else ((start + paragraph + 1).toFloat() / total).coerceIn(0f, 1f)
-        dao.setPosition(id, chapter, paragraph, progress)
+        dao.setPosition(id, chapter, paragraph, within.coerceIn(0f, 1f), progress)
     }
 
     suspend fun delete(id: Long) {
@@ -81,10 +81,10 @@ class Bookshelf(private val context: Context, private val detect: suspend (Strin
     fun marks(bookId: Long) = dao.marks(bookId)
     suspend fun deleteMark(id: Long) = dao.deleteMark(id)
 
-    /** Adds a bookmark at the paragraph, or removes the one that's there. Returns true if one was added. */
-    suspend fun toggleMark(bookId: Long, chapter: Int, paragraph: Int, label: String, existing: Boolean): Boolean {
-        if (existing) { dao.deleteMarkAt(bookId, chapter, paragraph); return false }
-        dao.addMark(BookMark(bookId = bookId, chapter = chapter, paragraph = paragraph, label = label))
+    /** Removes the bookmark [existing], or adds one at the place. Returns true if one was added. */
+    suspend fun toggleMark(bookId: Long, chapter: Int, paragraph: Int, within: Float, label: String, existing: Long?): Boolean {
+        if (existing != null) { dao.deleteMark(existing); return false }
+        dao.addMark(BookMark(bookId = bookId, chapter = chapter, paragraph = paragraph, label = label, within = within.coerceIn(0f, 1f)))
         return true
     }
 
