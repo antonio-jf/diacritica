@@ -288,7 +288,8 @@ class ReaderViewModel(private val c: AppContainer) : ViewModel() {
             val other = _state.value.story?.sentences?.getOrNull(sentenceIdx)?.get(otherLang)
             val candidates = r?.results?.firstOrNull { it.lang == otherLang }?.words
                 ?.flatMap { w -> listOfNotNull(w.word, w.traditional) }.orEmpty()
-            val match = other?.let { app.diacritica.reader.WordMatch.find(it, otherLang, candidates) }
+            // Only an underline: never worth a crash.
+            val match = other?.let { runCatching { app.diacritica.reader.WordMatch.find(it, otherLang, candidates) }.getOrNull() }
             if (match != null) _state.update { st -> if (st.popup?.token == token) st.copy(popup = st.popup.copy(match = match, matchLang = otherLang)) else st }
             // Record it like a Dictionary search, so it feeds Review and "My words".
             if (r != null && r.concepts.isNotEmpty()) {

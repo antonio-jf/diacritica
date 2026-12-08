@@ -25,6 +25,14 @@ class WordMatchTest {
         assertEquals("渔夫", WordMatch.find("老渔夫打开了门。", Lang.ZH, listOf("渔", "渔夫")))
     }
 
+    @Test fun phraseWhoseWordsAlsoAppearEarlier() {
+        // Used to crash (end before start): the first "nicht" isn't the phrase, and "die" comes earlier too.
+        assertEquals("nicht mehr", WordMatch.find("die Karte war nicht die Stadt, die nicht mehr ist.", Lang.DE, listOf("nicht mehr", "nimmer")))
+        // "mehr" inside "mehrere" mustn't be taken for the word.
+        assertEquals("nicht mehr", WordMatch.find("Es gab mehrere Straßen, die es nicht mehr gibt.", Lang.DE, listOf("nicht mehr")))
+        assertEquals("Nicht mehr", WordMatch.find("Nicht mehr da.", Lang.DE, listOf("nicht mehr")))
+    }
+
     @Test fun noFalseMatches() {
         assertNull(WordMatch.find("The cat sleeps.", Lang.EN, listOf("dog")))
         assertNull(WordMatch.find("La mer est calme.", Lang.FR, listOf("me")))
