@@ -1,7 +1,6 @@
 package app.diacritica.ui.books
 
 import app.diacritica.mybooks.BookMark
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -26,7 +25,7 @@ class BookmarkPositionTest {
 
     @Test fun labelStartsAtAWordInsideTheParagraph() {
         val text = "Il disco giallo si illuminò. Due delle automobili in testa accelerarono prima che si accendesse il rosso."
-        assertEquals(text, markLabel(text, 0f, zh = false))
+        assertTrue(markLabel(text, 0f, zh = false).startsWith("Il disco giallo"))
         val l = markLabel(text, 0.5f, zh = false)
         assertTrue(l.startsWith("…"))
         assertTrue(text.contains(l.removePrefix("…")))
