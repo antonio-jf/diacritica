@@ -122,6 +122,7 @@ fun BookReaderScreen(
     val highlights by vm.highlights.collectAsStateWithLifecycle()
     val pos by vm.position.collectAsStateWithLifecycle()
     LaunchedEffect(bookId) { vm.open(bookId) }
+    androidx.compose.runtime.DisposableEffect(bookId) { onDispose { vm.leave() } }
     // The normal Android selection, with the app's own toolbar (see BookSelection.kt).
     val realClipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     val clipboard = remember(realClipboard) { CapturingClipboard(realClipboard) }
@@ -223,6 +224,8 @@ fun BookReaderScreen(
             restored = st.jump * 10_000 + st.chapter
         }
         val paragraphCount by rememberUpdatedState(st.paragraphs.size)
+        // Bookmarks of this chapter by paragraph: how far into it each one is (drawn as ribbons in the margin).
+        val marksHere = remember(marks, st.chapter) { marks.filter { it.chapter == st.chapter }.groupBy({ it.paragraph }, { it.within }) }
         LaunchedEffect(list, restored) {
             if (restored < 0) return@LaunchedEffect
             snapshotFlow {
@@ -299,12 +302,15 @@ fun BookReaderScreen(
             // Index 0 stays a spacer, so paragraph i is item i + 1.
             item(key = "top-${st.chapter}") { Gap(8.dp) }
             itemsIndexed(st.paragraphs, key = { _, p -> "${p.chapter}-${p.idx}" }) { _, p ->
-                Paragraph(
-                    p, lang, style, size, wordMarks, settings, vm,
-                    highlights = highlights["${st.chapter}:${p.idx}"].orEmpty(),
-                    mark = word?.takeIf { it.sentence.isNotEmpty() && p.text.contains(it.sentence) }?.token,
-                    selected = null, selecting = selecting,
-                )
+                Box(Modifier.fillMaxWidth()) {
+                    Paragraph(
+                        p, lang, style, size, wordMarks, settings, vm,
+                        highlights = highlights["${st.chapter}:${p.idx}"].orEmpty(),
+                        mark = word?.takeIf { it.sentence.isNotEmpty() && p.text.contains(it.sentence) }?.token,
+                        selected = null, selecting = selecting,
+                    )
+                    marksHere[p.idx]?.let { BookmarkRibbons(it, Modifier.matchParentSize()) }
+                }
             }
             item(key = "end-${st.chapter}") {
                 androidx.compose.foundation.text.selection.DisableSelection {
@@ -408,6 +414,30 @@ fun BookReaderScreen(
 }
 
 // ------------------------------------------------------------------ paragraphs
+
+/**
+ * Bookmarks in a paragraph: a small ribbon in the right margin at each one's height ([within] 0–1 of the
+ * paragraph), with a faint line across the text, so you can see where they are while scrolling.
+ */
+@Composable
+private fun BookmarkRibbons(within: List<Float>, modifier: Modifier) {
+    val accent = Diacritica.colors.accent
+    androidx.compose.foundation.Canvas(modifier) {
+        val w = 9.dp.toPx()
+        val h = 16.dp.toPx()
+        val notch = 4.dp.toPx()
+        // The page has 22 dp of padding on the right: the ribbon hangs there, clear of the text.
+        val x = size.width + 7.dp.toPx()
+        for (f in within) {
+            val y = (size.height * f.coerceIn(0f, 1f)).coerceAtMost((size.height - h).coerceAtLeast(0f))
+            drawLine(accent.copy(alpha = 0.35f), androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(size.width, y), strokeWidth = 1.dp.toPx())
+            val ribbon = androidx.compose.ui.graphics.Path().apply {
+                moveTo(x, y); lineTo(x + w, y); lineTo(x + w, y + h); lineTo(x + w / 2, y + h - notch); lineTo(x, y + h); close()
+            }
+            drawPath(ribbon, accent)
+        }
+    }
+}
 
 private val wordPattern = Regex("[\\p{L}\\p{M}'’-]+")
 

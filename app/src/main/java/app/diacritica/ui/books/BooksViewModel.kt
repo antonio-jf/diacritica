@@ -176,7 +176,16 @@ class BooksViewModel(private val c: AppContainer) : ViewModel() {
     // ------------------------------------------------------------------ reading
 
     fun open(id: Long) {
-        if (_reader.value.book?.id == id && !_reader.value.loading) return
+        if (_reader.value.book?.id == id && !_reader.value.loading) {
+            // Same book still loaded (the screen was left and opened again): go back to where you were reading,
+            // not to the last place jumped to (a bookmark, a search hit).
+            val pos = _visible.value
+            _reader.update {
+                it.copy(scrollTo = pos.paragraph.coerceIn(0, (it.paragraphs.size - 1).coerceAtLeast(0)), scrollWithin = pos.within, jump = it.jump + 1)
+            }
+            return
+        }
+        _visible.value = ReadPos()
         _word.value = null
         _selection.value = null
         _panel.value = null
@@ -215,6 +224,15 @@ class BooksViewModel(private val c: AppContainer) : ViewModel() {
         _visible.value = pos
         saveJob?.cancel()
         saveJob = viewModelScope.launch { delay(700); savePosition(pos.paragraph, pos.within); logReading(pos.paragraph) }
+    }
+
+    /** Leaving the book: save the position now rather than after the usual pause. */
+    fun leave() {
+        val pending = saveJob ?: return
+        if (!pending.isActive) return
+        pending.cancel()
+        val pos = _visible.value
+        viewModelScope.launch { savePosition(pos.paragraph, pos.within); logReading(pos.paragraph) }
     }
 
     /** Counts the words of paragraphs newly scrolled past (in this chapter) as read today. */
