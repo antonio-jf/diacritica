@@ -407,7 +407,8 @@ fun BookReaderScreen(
         }
     }
     word?.let { w ->
-        ModalBottomSheet(onDismissRequest = vm::dismissWord, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false), containerColor = c.ground) {
+        // Not half-open: the sheet would collapse to half height whenever Stroke order changes its content.
+        ModalBottomSheet(onDismissRequest = vm::dismissWord, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.ground) {
             WordSheet(vm, w, onOpenWord = { l, x -> vm.dismissWord(); onOpenWord(l, x) })
         }
     }
