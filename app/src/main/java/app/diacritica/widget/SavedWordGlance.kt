@@ -96,8 +96,19 @@ object SavedWordGlance {
         val title = hw?.article?.let { a -> if (a.endsWith("'")) a + (hw.word) else "$a ${hw.word}" } ?: hw?.word ?: pick.word
         // The meaning in your other languages, English first: "EN highway · IT superstrada · DE die Autobahn".
         fun shown(w: app.diacritica.data.WordInfo) = w.article?.let { a -> if (a.endsWith("'")) a + w.word else "$a ${w.word}" } ?: w.word
-        val translation = target?.let { t -> r?.results.orEmpty().firstOrNull { it.lang == t }?.words?.take(2)?.joinToString(", ") { shown(it) } }
-            ?.takeIf { it.isNotBlank() }?.let { "${target.short}  $it" }
+        val fromDictionary = target?.let { t -> r?.results.orEmpty().firstOrNull { it.lang == t }?.words?.take(2)?.joinToString(", ") { shown(it) } }
+            ?.takeIf { it.isNotBlank() }
+        // Not in the dictionary in that language (often Chinese phrases like 数字的): CC-CEDICT's English
+        // definition for an English phone, else the phone's own translator if its models are already downloaded.
+        val translated = fromDictionary ?: target?.let { t ->
+            hw?.gloss?.takeIf { t == Lang.EN && lang == Lang.ZH && it.isNotBlank() }?.split(';')?.take(2)?.joinToString(";")?.trim()
+                ?: runCatching {
+                    val app = c.applicationContext as DiacriticaApp
+                    val have = app.translator.downloaded() + Lang.EN
+                    if (lang in have && t in have) app.translator.translate(pick.word, lang, t).trim().takeIf { it.isNotBlank() && it != pick.word } else null
+                }.getOrNull()
+        }
+        val translation = translated?.let { "${target.short}  $it" }
         val others = r?.results.orEmpty().filter { it.lang != lang && (translation == null || it.lang != target) && it.lang in s.activeLanguages }
             .sortedBy { if (it.lang == Lang.EN) 0 else 1 }
             .mapNotNull { lr -> lr.words.firstOrNull()?.let { w -> "${lr.lang.short} " + shown(w) } }
