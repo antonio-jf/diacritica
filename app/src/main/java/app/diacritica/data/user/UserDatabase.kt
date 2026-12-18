@@ -274,6 +274,21 @@ interface CardDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(card: Card): Long
 
+    /** Many cards in one transaction (existing lang/word/kind are skipped). */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertAll(cards: List<Card>): List<Long>
+
+    /** Saved words with no Review card at all (one query instead of one per word). */
+    @Query("SELECT s.* FROM saved_word s WHERE NOT EXISTS (SELECT 1 FROM card c WHERE c.lang = s.lang AND c.word = s.word)")
+    suspend fun savedWithoutCards(): List<SavedWord>
+
+    /** Saved words outside [skipLang] that don't have a card of [kind] yet. */
+    @Query("SELECT s.* FROM saved_word s WHERE s.lang != :skipLang AND NOT EXISTS (SELECT 1 FROM card c WHERE c.lang = s.lang AND c.word = s.word AND c.kind = :kind)")
+    suspend fun savedMissingKind(kind: String, skipLang: String): List<SavedWord>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM card WHERE kind = :kind)")
+    suspend fun hasKind(kind: String): Boolean
+
     @Update
     suspend fun update(card: Card)
 
