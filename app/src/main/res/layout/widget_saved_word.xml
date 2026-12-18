@@ -1,72 +1,80 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Saved word widget: language, word (with article), pinyin for Mandarin, meaning in your other languages. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Saved word widget. Some hosts (Good Lock's LockStar) drop the root view's padding, so the spacing
+     lives on the inner layout. Word on top, pinyin under it (Mandarin), meaning in up to 3 lines. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_background"
-    android:gravity="center_vertical"
-    android:orientation="horizontal"
-    android:padding="14dp">
+    android:background="@drawable/widget_background">
 
     <LinearLayout
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:orientation="vertical">
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="20dp"
+        android:paddingTop="14dp"
+        android:paddingEnd="8dp"
+        android:paddingBottom="14dp">
 
         <LinearLayout
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:layout_weight="1"
+            android:orientation="vertical">
 
-            <TextView
-                android:id="@+id/widget_lang"
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="8dp"
-                android:textColor="#B3FFFFFF"
-                android:textSize="12sp"
-                android:textStyle="bold" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/widget_word"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:textColor="#FFFFFFFF"
-                android:textSize="24sp" />
+                <TextView
+                    android:id="@+id/widget_lang"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="10dp"
+                    android:textColor="#B3FFFFFF"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/widget_word"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="32sp" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/widget_reading"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
                 android:maxLines="1"
                 android:textColor="#FF7FB8FF"
-                android:textSize="15sp" />
+                android:textSize="18sp" />
+
+            <TextView
+                android:id="@+id/widget_meaning"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:ellipsize="end"
+                android:maxLines="3"
+                android:textColor="#D9FFFFFF"
+                android:textSize="16sp" />
         </LinearLayout>
 
         <TextView
-            android:id="@+id/widget_meaning"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:ellipsize="end"
-            android:maxLines="2"
-            android:textColor="#D9FFFFFF"
-            android:textSize="14sp" />
+            android:id="@+id/widget_next"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:contentDescription="@string/widget_saved_word_next"
+            android:gravity="center"
+            android:text="@string/widget_saved_word_next_symbol"
+            android:textColor="#B3FFFFFF"
+            android:textSize="24sp" />
     </LinearLayout>
-
-    <TextView
-        android:id="@+id/widget_next"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:contentDescription="@string/widget_saved_word_next"
-        android:gravity="center"
-        android:text="@string/widget_saved_word_next_symbol"
-        android:textColor="#B3FFFFFF"
-        android:textSize="22sp" />
-</LinearLayout>
+</FrameLayout>
