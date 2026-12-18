@@ -81,6 +81,9 @@ fun SettingsScreen(
     // Sections start closed; each header shows a one-line summary of its current values.
     var open by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(listOf<String>()) }
     val toggle: (String) -> Unit = { k -> open = if (k in open) open - k else open + k }
+    val backupStatus by vm.autoBackup.status.collectAsStateWithLifecycle()
+    val update by vm.updater.state.collectAsStateWithLifecycle()
+    var autoUpdate by remember { mutableStateOf(vm.updater.autoCheck) }
     var query by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
     val searching = query.isNotBlank()
 
@@ -231,56 +234,77 @@ fun SettingsScreen(
             }
         }
 
-        // ------------------------------------------------ Data
-        if (!searching || settingsMatch(query.trim(), SETTINGS_KEYWORDS["data"].orEmpty())) item {
-            Column(Modifier.fillMaxWidth().padding(top = 14.dp)) {
-                Hairline(heavy = true)
-                LinkRow("Data packs", "Dictionary, sentences, translation models, voices", onOpenDataPacks)
-                LinkRow("Back up…", "One file with your words, progress, archive and settings") {
-                    backupTarget.launch("diacritica-backup-${java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())}.zip")
-                }
-                LinkRow("Restore…", "Replaces everything in the app (but this phone's text sizes), then restarts it") { confirmRestore = true }
-                // ---- Automatic backup
-                val backupStatus by vm.autoBackup.status.collectAsStateWithLifecycle()
-                Text("Automatic backup", style = captionStyle(), modifier = Modifier.padding(start = 20.dp, top = 14.dp, bottom = 4.dp))
-                Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (backupStatus.folder == null) {
-                        Text(
-                            "Every day, a backup file goes into a folder you choose (Google Drive, a USB stick, Documents…); the last ${app.diacritica.backup.AutoBackup.KEEP} are kept. On your other device, use Restore and pick the newest file there.",
-                            style = captionStyle(),
-                        )
-                        PolyButton("Choose a folder…", { autoFolder.launch(null) }, primary = false)
-                    } else {
-                        Text("Daily, into “${backupStatus.folderName ?: "the chosen folder"}”.", style = bodyStyle(size = 14.sp))
-                        backupStatus.lastAt?.let { at ->
+        // ------------------------------------------------ Backup and restore
+        val backupSummary = backupStatus.folder?.let {
+            "Daily into “${backupStatus.folderName ?: "the chosen folder"}”" + (backupStatus.lastAt?.let { at ->
+                " · last " + java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(at))
+            } ?: "")
+        } ?: "Automatic backup off · back up or restore by hand"
+        if (section("backup", "Backup and restore", backupSummary, open, toggle, query)) {
+            item {
+                Column(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
+                    LinkRow("Back up…", "One file with your words, progress, archive and settings") {
+                        backupTarget.launch("diacritica-backup-${java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())}.zip")
+                    }
+                    LinkRow("Restore…", "Replaces everything in the app (but this phone's text sizes), then restarts it") { confirmRestore = true }
+                    Text("Automatic backup", style = captionStyle(), modifier = Modifier.padding(start = 20.dp, top = 14.dp, bottom = 4.dp))
+                    Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (backupStatus.folder == null) {
                             Text(
-                                java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(at)) +
-                                    " · " + (backupStatus.lastResult ?: ""),
-                                style = captionStyle(if (backupStatus.lastResult?.startsWith("Backup saved") == true) Diacritica.colors.inkMuted else Diacritica.colors.error),
+                                "Every day, a backup file goes into a folder you choose (Google Drive, a USB stick, Documents…); the last ${app.diacritica.backup.AutoBackup.KEEP} are kept. On your other device, use Restore and pick the newest file there.",
+                                style = captionStyle(),
                             )
-                        }
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            PolyButton("Back up now", { vm.autoBackup.runNow() }, primary = false)
-                            PolyButton("Change folder", { autoFolder.launch(backupStatus.folder) }, primary = false)
-                            PolyButton("Turn off", { vm.autoBackup.disable() }, primary = false)
+                            PolyButton("Choose a folder…", { autoFolder.launch(null) }, primary = false)
+                        } else {
+                            Text("Daily, into “${backupStatus.folderName ?: "the chosen folder"}”.", style = bodyStyle(size = 14.sp))
+                            backupStatus.lastAt?.let { at ->
+                                Text(
+                                    java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(at)) +
+                                        " · " + (backupStatus.lastResult ?: ""),
+                                    style = captionStyle(if (backupStatus.lastResult?.startsWith("Backup saved") == true) Diacritica.colors.inkMuted else Diacritica.colors.error),
+                                )
+                            }
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                PolyButton("Back up now", { vm.autoBackup.runNow() }, primary = false)
+                                PolyButton("Change folder", { autoFolder.launch(backupStatus.folder) }, primary = false)
+                                PolyButton("Turn off", { vm.autoBackup.disable() }, primary = false)
+                            }
                         }
                     }
+                    message?.let { Text(it, style = captionStyle(Diacritica.colors.accent), modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) }
                 }
-                message?.let { Text(it, style = captionStyle(Diacritica.colors.accent), modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) }
-                // ---- App updates (GitHub Releases)
-                val update by vm.updater.state.collectAsStateWithLifecycle()
-                var auto by remember { mutableStateOf(vm.updater.autoCheck) }
-                Text("App updates", style = captionStyle(), modifier = Modifier.padding(start = 20.dp, top = 14.dp, bottom = 6.dp))
-                UpdatePanel(update, vm.updater, compact = false, modifier = Modifier.padding(horizontal = 20.dp))
-                Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Check for updates by itself (once a day)", style = bodyStyle(size = 14.sp), modifier = Modifier.weight(1f))
-                    androidx.compose.material3.Switch(checked = auto, onCheckedChange = { auto = it; vm.updater.autoCheck = it })
-                }
-                Text(
-                    "Sources: Wiktionary (CC BY-SA), CC-CEDICT (CC BY-SA), Tatoeba (CC BY 2.0 FR), OPUS. Stroke order: Make Me a Hanzi (Arphic Public License). Fonts: SIL Open Font License.",
-                    style = captionStyle(), modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
-                )
             }
+        }
+
+        // ------------------------------------------------ App updates (GitHub Releases)
+        val updateSummary = "Version ${vm.updater.currentName}" + when (val u = update) {
+            is app.diacritica.update.UpdateState.Available -> " · ${u.release.tag.removePrefix("v")} available"
+            else -> if (autoUpdate) " · checks daily" else " · checks when you ask"
+        }
+        if (section("updates", "App updates", updateSummary, open, toggle, query)) {
+            item {
+                Column(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 10.dp)) {
+                    UpdatePanel(update, vm.updater, compact = false, modifier = Modifier.padding(horizontal = 20.dp))
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Check for updates by itself (once a day)", style = bodyStyle(size = 14.sp), modifier = Modifier.weight(1f))
+                        androidx.compose.material3.Switch(checked = autoUpdate, onCheckedChange = { autoUpdate = it; vm.updater.autoCheck = it })
+                    }
+                }
+            }
+        }
+
+        // ------------------------------------------------ Data packs
+        if (!searching || settingsMatch(query.trim(), SETTINGS_KEYWORDS["data"].orEmpty())) item {
+            Column(Modifier.fillMaxWidth()) {
+                Hairline(heavy = true)
+                LinkRow("Data packs", "Dictionary, sentences, translation models, voices", onOpenDataPacks)
+            }
+        }
+        if (!searching) item {
+            Text(
+                "Sources: Wiktionary (CC BY-SA), CC-CEDICT (CC BY-SA), Tatoeba (CC BY 2.0 FR), OPUS. Stroke order: Make Me a Hanzi (Arphic Public License). Fonts: SIL Open Font License.",
+                style = captionStyle(), modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+            )
         }
         if (searching && SETTINGS_KEYWORDS.keys.none { settingsMatch(query.trim(), (SECTION_TITLES[it] ?: "") + " " + SETTINGS_KEYWORDS[it]) }) item {
             Text("No settings match “${query.trim()}”.", style = captionStyle(), modifier = Modifier.padding(20.dp))
@@ -604,11 +628,14 @@ private val SETTINGS_KEYWORDS = mapOf(
     "languages" to "languages language order english french german italian spanish mandarin chinese français deutsch italiano español 中文 search from auto detect script simplified traditional",
     "rehearse" to "rehearse tap words meanings look up lookup help gemini key api model ai grading level difficulty path length languages accents tones",
     "review" to "review cards new per day lookups speech rate pronunciation voice tts read aloud speed",
-    "data" to "data packs download dictionary sentences backup restore automatic folder update updates version github",
+    "backup" to "backup back up restore automatic daily folder drive file export import",
+    "updates" to "update updates version github install check new release",
+    "data" to "data packs download dictionary sentences translation models voices",
 )
 private val SECTION_TITLES = mapOf(
     "appearance" to "Appearance", "layouts" to "Layouts", "home" to "Home", "bottombar" to "Bottom bar",
-    "languages" to "Languages", "rehearse" to "Rehearse", "review" to "Review and speech", "data" to "Data",
+    "languages" to "Languages", "rehearse" to "Rehearse", "review" to "Review and speech",
+    "backup" to "Backup and restore", "updates" to "App updates", "data" to "Data packs",
 )
 
 /** Every word of the query appears in [text] (case and accents ignored, prefixes count). */

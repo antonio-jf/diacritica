@@ -209,10 +209,22 @@ fun DataPacksScreen(vm: DataPacksViewModel, settings: AppSettings, onBack: () ->
                 Text("Translation models", style = bodyStyle().copy(fontWeight = FontWeight.SemiBold))
                 Text("For Translate on the phone, about 30 MB each. English is built in.", style = captionStyle())
                 Gap(6.dp)
-                settings.activeLanguages.forEach { l ->
+                // Turned-off languages last, so their models can be downloaded before turning them on.
+                val firstOff = settings.inactiveLanguages.firstOrNull()
+                settings.dictionaryLanguages.forEach { l ->
+                    if (l == firstOff) {
+                        Text(
+                            "Turned off in Settings › Languages",
+                            style = captionStyle(), modifier = Modifier.padding(top = 10.dp, bottom = 2.dp),
+                        )
+                    }
                     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.widthIn(min = 40.dp).padding(end = 10.dp)) { LangBadge(l) }
-                        Text(l.nativeName, style = bodyStyle(size = 14.sp), modifier = Modifier.weight(1f))
+                        Text(
+                            l.nativeName,
+                            style = bodyStyle(if (l in settings.enabled) c.ink else c.inkMuted, 14.sp),
+                            modifier = Modifier.weight(1f),
+                        )
                         val have = l in st.models
                         when {
                             l in st.modelBusy -> Text("Working…", style = captionStyle())
