@@ -243,6 +243,8 @@ class GeminiClient {
      */
     suspend fun generateStory(
         apiKey: String, model: String, topic: String, levelEu: String, hsk: Int, langs: List<Lang>, sentences: Int = 14,
+        /** Words the story must use, each in its own language (saved words, "Make a story"). */
+        mustUse: List<Pair<Lang, String>> = emptyList(),
     ): StoryDraft {
         val schema = buildJsonObject {
             put("type", "OBJECT")
@@ -260,6 +262,13 @@ class GeminiClient {
             appendLine("Translations must be natural, not word-for-word, but keep the same meaning and the same sentence boundaries.")
             appendLine("Level: $levelEu (CEFR) for English, French, German, Italian and Spanish; HSK $hsk vocabulary and grammar for Mandarin, in simplified characters with Chinese punctuation.")
             append("Avoid rare words; prefer everyday vocabulary and clear grammar typical of the level.")
+            if (mustUse.isNotEmpty()) {
+                appendLine()
+                appendLine("The learner saved these words and wants to see them in context. Use as many of them as fit naturally (at least most of them):")
+                mustUse.forEach { (l, w) -> appendLine("- ${l.englishName}: $w") }
+                append("Each word must appear in its own language's version exactly or in an inflected form; the other languages use its natural translation. ")
+                append("The level may go above the target where one of these words needs it.")
+            }
         }
         val out = call(apiKey, model, user, schema, system = "You are a writer of graded readers for language learners. Return only the story as JSON.")
         fun langMap(o: JsonObject): Map<Lang, String> =
@@ -519,6 +528,45 @@ class GeminiClient {
             } ?: emptyList(),
             tips = (out["tips"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }?.take(3) ?: emptyList(),
         )
+    }
+
+    /**
+     * Sorts saved words into a few broad themes (Food, Travel, Feelings…). [words] are "language: word" lines;
+     * [existing] themes are reused where they fit. Returns the theme per index of [words].
+     */
+    suspend fun themeWords(apiKey: String, model: String, words: List<String>, existing: List<String>): Map<Int, String> {
+        val schema = buildJsonObject {
+            put("type", "object")
+            putJsonObject("properties") {
+                putJsonObject("items") {
+                    put("type", "array")
+                    putJsonObject("items") {
+                        put("type", "object")
+                        putJsonObject("properties") {
+                            putJsonObject("i") { put("type", "integer") }
+                            putJsonObject("theme") { put("type", "string") }
+                        }
+                        putJsonArray("required") { add("i"); add("theme") }
+                    }
+                }
+            }
+            putJsonArray("required") { add("items") }
+        }
+        val user = buildString {
+            appendLine("Sort these vocabulary words of a language learner into broad themes.")
+            appendLine("Use short English theme names of one or two words, title case (Food, Travel, Feelings, Work, Home, Nature, Body, Time, People, City, Abstract…).")
+            appendLine("Aim for 8 to 14 themes in total. Every word gets exactly one theme; use \"Other\" only when nothing fits.")
+            if (existing.isNotEmpty()) appendLine("Themes already in use (reuse them where they fit): " + existing.joinToString(", "))
+            appendLine("Words (index. language: word):")
+            words.forEachIndexed { i, w -> appendLine("$i. $w") }
+        }
+        val out = call(apiKey, model, user, schema, system = "You group vocabulary into themes. Return only JSON.")
+        return (out["items"] as? JsonArray)?.mapNotNull { e ->
+            val o = e as? JsonObject ?: return@mapNotNull null
+            val i = (o["i"] as? JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: return@mapNotNull null
+            val t = o.str("theme")?.trim()?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+            if (i in words.indices) i to t.replaceFirstChar { it.uppercase() } else null
+        }?.toMap() ?: emptyMap()
     }
 
     /** One request with a JSON response [schema], for features that build their own prompt (Tests). */

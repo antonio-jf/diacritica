@@ -237,7 +237,10 @@ fun AppRoot(
                         }
                     }
                     composable("library") {
-                        LibraryScreen(dictVm, onOpenArchive = { nav.navigate("archive") }) { word, lang ->
+                        LibraryScreen(
+                            dictVm, onOpenArchive = { nav.navigate("archive") },
+                            onOpenStory = { id -> readerVm.open(id); nav.goTo(Tab.READER) },
+                        ) { word, lang ->
                             dictVm.lookUp(word, lang)
                             nav.goTo(Tab.DICTIONARY)
                         }

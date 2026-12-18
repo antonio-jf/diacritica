@@ -196,6 +196,8 @@ class SettingsRepository(private val context: Context) {
         val speechRate = floatPreferencesKey("speech_rate")
         val onlineLookup = booleanPreferencesKey("online_lookup")
         val pending = stringSetPreferencesKey("pending_words")
+        /** Saved-word themes, one "lang:word\ttheme" entry each (Library › Saved › themes). */
+        val wordThemes = stringSetPreferencesKey("word_themes")
         val newPerDay = intPreferencesKey("new_cards_per_day")
         val geminiKey = stringPreferencesKey("gemini_key")
         val geminiModel = stringPreferencesKey("gemini_model")
@@ -365,6 +367,16 @@ class SettingsRepository(private val context: Context) {
     suspend fun setOnlineLookup(v: Boolean) = context.dataStore.edit { it[K.onlineLookup] = v }
 
     /** Words searched while offline, as "lang:word" ("auto:word" when auto-detecting). */
+    /** Theme per saved word, keyed "lang:word". */
+    val wordThemes: Flow<Map<String, String>> = context.dataStore.data.map { p ->
+        (p[K.wordThemes] ?: emptySet()).mapNotNull { e -> e.split('\t').takeIf { it.size == 2 }?.let { it[0] to it[1] } }.toMap()
+    }
+    suspend fun putWordThemes(add: Map<String, String>) = context.dataStore.edit { p ->
+        val cur = (p[K.wordThemes] ?: emptySet()).associateBy { it.substringBefore('\t') }.toMutableMap()
+        add.forEach { (k, v) -> cur[k] = "$k\t$v" }
+        p[K.wordThemes] = cur.values.toSet()
+    }
+
     val pendingWords: Flow<Set<String>> = context.dataStore.data.map { it[K.pending] ?: emptySet() }
     suspend fun addPending(key: String) = context.dataStore.edit { it[K.pending] = (it[K.pending] ?: emptySet()) + key }
     suspend fun removePending(key: String) = context.dataStore.edit { it[K.pending] = (it[K.pending] ?: emptySet()) - key }

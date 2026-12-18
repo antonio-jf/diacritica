@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Library › Saved: **Make a story** has Gemini write a short Reader story, in all six languages, that uses up to 20 of the saved words on screen, so you meet them in context. Filter by language or theme first to choose what it's about. The story opens in the Reader and stays on your shelf.
+- Library › Saved: **Sort into themes** groups your saved words into broad themes (Food, Travel, Feelings…) with Gemini. A chip row then filters the list by theme, and words you save later are sorted automatically when you open Library. Themes are kept in your settings, so backups include them.
 - New notification icon: a small **á** (an "a" with an acute accent) for every Diacritica notification (lesson of the day, read aloud, updates), in place of the three separate icons.
 - Fix: the word sheet (Library, Reader, Review, Books, other apps) dropped back to half height when you opened Stroke order or tapped another character in it. The sheet now opens at the height of its content and stays put.
 - Review: **one card per word a day.** You no longer get the same word several times in a row as Meaning, Recall, Listening and so on. New cards take turns between words you haven't met yet (their Meaning card first) and the next card type of words you've already learned, so 20 new cards a day now means about 20 different words. A word's next card type comes once its earlier cards are out of learning. Cards you rate Again, Hard or Good come back with other cards in between, about when they're due, not right after. New cards per day now goes up to 100.
