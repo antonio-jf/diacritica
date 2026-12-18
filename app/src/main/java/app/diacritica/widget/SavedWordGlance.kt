@@ -90,8 +90,24 @@ object SavedWordGlance {
             .sortedBy { if (it.lang == Lang.EN) 0 else 1 }
             .mapNotNull { lr -> lr.words.firstOrNull()?.let { w -> "${lr.lang.short} " + (w.article?.let { a -> if (a.endsWith("'")) a + w.word else "$a ${w.word}" } ?: w.word) } }
             .take(3)
-        val meaning = others.joinToString("  ·  ").ifEmpty { pick.note.orEmpty() }
-        return GlanceWord(lang, pick.word, title, hw?.pinyin, meaning)
+        var reading = hw?.pinyin
+        var meaning = others.joinToString("  ·  ")
+        // Chinese phrases that aren't a dictionary entry (数字的): pinyin and meaning from their words or characters.
+        if (lang == Lang.ZH && (reading.isNullOrBlank() || meaning.isEmpty())) {
+            val parts = runCatching { container.dictionary.wordParts(pick.word, null) }.getOrDefault(emptyList())
+            val chars = runCatching { container.dictionary.hanziBreakdown(pick.word, null) }.getOrDefault(emptyList())
+            if (reading.isNullOrBlank()) {
+                reading = (parts.map { it.pinyin }.takeIf { it.isNotEmpty() } ?: chars.map { it.pinyin })
+                    .filter { it.isNotBlank() }.joinToString(" ").ifBlank { null }
+            }
+            if (meaning.isEmpty()) {
+                meaning = (parts.map { it.word to it.meaning }.takeIf { it.isNotEmpty() } ?: chars.map { it.char to it.meaning })
+                    .filter { it.second.isNotBlank() }.joinToString("  ·  ") { (w, m) -> "$w ${m.substringBefore(';')}" }
+            }
+        }
+        // A saved note that is only the Vocabulary topic ("Computers and the Internet") isn't a meaning.
+        if (meaning.isEmpty()) meaning = pick.note.orEmpty()
+        return GlanceWord(lang, pick.word, title, reading, meaning)
     }
 
     /** Opens the word sheet over whatever is on screen (the same one as "Look up" from other apps). */
