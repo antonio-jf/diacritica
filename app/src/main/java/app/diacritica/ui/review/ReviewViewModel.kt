@@ -57,31 +57,59 @@ class ReviewViewModel(private val c: AppContainer) : ViewModel() {
     val nextDue = dao.nextDue().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     private var queue: ArrayDeque<Card> = ArrayDeque()
+    /** Cards already shown this session, so a background sync doesn't queue them again. */
+    private val shown = mutableSetOf<Long>()
+    private var refreshJob: kotlinx.coroutines.Job? = null
 
-    /** Called whenever the Review tab is opened. */
+    /**
+     * Called whenever the Review tab is opened. The cards already in the database are shown at once;
+     * creating cards for new saved words and lookups runs afterwards and adds them to the queue.
+     */
     fun refresh() {
-        viewModelScope.launch {
-            _state.update { it.copy(loading = true) }
+        if (refreshJob?.isActive == true) return
+        refreshJob = viewModelScope.launch {
             val s = c.settings.settings.first()
-            c.review.syncSavedWords(s.activeLanguages, s.script)
-            c.review.syncSentenceKinds(
-                buildSet {
-                    if (s.reviewTranslateCards) add(app.diacritica.data.user.CardKind.TRANSLATE)
-                    if (s.reviewUseCards) add(app.diacritica.data.user.CardKind.USE)
-                },
-            )
-            if (s.reviewFromHistory) {
-                val newest = c.review.syncHistory(c.settings.historySyncedAt(), s.activeLanguages, s.script)
-                c.settings.setHistorySyncedAt(newest)
+            if (_state.value.item == null) {
+                _state.update { it.copy(loading = true) }
+                queue = ArrayDeque(c.review.queue(s.newCardsPerDay))
+                shown.clear()
+                showNext()
             }
-            queue = ArrayDeque(c.review.queue(s.newCardsPerDay))
-            showNext()
+            runCatching { sync(s) }
+            val current = _state.value.item?.card?.id
+            val queued = queue.mapTo(mutableSetOf()) { it.id }
+            val extra = c.review.queue(s.newCardsPerDay).filter { it.id != current && it.id !in queued && it.id !in shown }
+            if (extra.isEmpty()) return@launch
+            queue.addAll(extra)
+            if (_state.value.item == null) showNext()
+            else _state.update { it.copy(remaining = queue.size + 1) }
+        }
+    }
+
+    private suspend fun sync(s: app.diacritica.settings.AppSettings) {
+        c.review.syncSavedWords(s.activeLanguages, s.script)
+        c.review.syncSentenceKinds(
+            buildSet {
+                if (s.reviewTranslateCards) add(app.diacritica.data.user.CardKind.TRANSLATE)
+                if (s.reviewUseCards) add(app.diacritica.data.user.CardKind.USE)
+            },
+        )
+        // A sentence kind switched off in Settings: drop its cards from this session too.
+        val dropped = setOfNotNull(
+            if (!s.reviewTranslateCards) app.diacritica.data.user.CardKind.TRANSLATE.name else null,
+            if (!s.reviewUseCards) app.diacritica.data.user.CardKind.USE.name else null,
+        )
+        if (dropped.isNotEmpty()) queue.removeAll { it.kind in dropped }
+        if (s.reviewFromHistory) {
+            val newest = c.review.syncHistory(c.settings.historySyncedAt(), s.activeLanguages, s.script)
+            c.settings.setHistorySyncedAt(newest)
         }
     }
 
     private suspend fun showNext() {
         val s = c.settings.settings.first()
         val next = queue.removeFirstOrNull()
+        next?.let { shown.add(it.id) }
         val item = next?.let { c.review.load(it, s.activeLanguages, s.script) }
         val now = System.currentTimeMillis()
         _state.update {
