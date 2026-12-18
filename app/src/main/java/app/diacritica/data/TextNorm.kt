@@ -27,6 +27,15 @@ object TextNorm {
 
     fun containsHan(s: String): Boolean = han.containsMatchIn(s)
 
+    private val hangul = Regex("[\\uAC00-\\uD7AF\\u1100-\\u11FF\\u3130-\\u318F]")
+    private val cyrillic = Regex("[\\u0400-\\u04FF]")
+
+    /** Hangul syllables or letters: always Korean. */
+    fun containsHangul(s: String): Boolean = hangul.containsMatchIn(s)
+
+    /** Cyrillic letters: Russian (the only Cyrillic language in the app). */
+    fun containsCyrillic(s: String): Boolean = cyrillic.containsMatchIn(s)
+
     /** True for "ni3hao3", "yao4 shi", "lv3". */
     fun looksLikeNumberedPinyin(s: String): Boolean = pinyinNumbered.matches(s.trim().lowercase())
 

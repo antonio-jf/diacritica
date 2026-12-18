@@ -142,6 +142,7 @@ fun DictionaryScreen(
                 query = state.query,
                 source = settings.sourceLang,
                 active = settings.activeLanguages,
+                inactive = settings.inactiveLanguages,
                 onQueryChange = vm::onQueryChange,
                 onSubmit = { vm.submit(); focus.clearFocus() },
                 onClear = vm::clear,
@@ -205,6 +206,7 @@ private fun SearchField(
     query: String,
     source: Lang?,
     active: List<Lang>,
+    inactive: List<Lang>,
     onQueryChange: (String) -> Unit,
     onSubmit: () -> Unit,
     onClear: () -> Unit,
@@ -236,7 +238,7 @@ private fun SearchField(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            SourceSelector(source, active, onSourceChange)
+            SourceSelector(source, active, inactive, onSourceChange)
             Box(Modifier.weight(1f)) {
                 if (query.isEmpty()) {
                     Text("Type a word…", style = TextStyle(fontFamily = Diacritica.fonts.display, fontSize = 22.sp, color = c.inkMuted))
@@ -302,7 +304,7 @@ private fun SearchHero(raised: Boolean, active: List<Lang>) {
 }
 
 @Composable
-private fun SourceSelector(source: Lang?, active: List<Lang>, onChange: (Lang?) -> Unit) {
+private fun SourceSelector(source: Lang?, active: List<Lang>, inactive: List<Lang>, onChange: (Lang?) -> Unit) {
     var open by remember { mutableStateOf(false) }
     val c = Diacritica.colors
     Box {
@@ -321,6 +323,16 @@ private fun SourceSelector(source: Lang?, active: List<Lang>, onChange: (Lang?) 
             DropdownMenuItem(text = { Text("Auto-detect") }, onClick = { onChange(null); open = false })
             active.forEach { l ->
                 DropdownMenuItem(text = { Text("${l.short}  ·  ${l.nativeName}") }, onClick = { onChange(l); open = false })
+            }
+            // Languages turned off in Settings can still be searched; they're listed last.
+            if (inactive.isNotEmpty()) {
+                MenuSection("Turned off")
+                inactive.forEach { l ->
+                    DropdownMenuItem(
+                        text = { Text("${l.short}  ·  ${l.nativeName}", color = c.inkMuted) },
+                        onClick = { onChange(l); open = false },
+                    )
+                }
             }
         }
     }

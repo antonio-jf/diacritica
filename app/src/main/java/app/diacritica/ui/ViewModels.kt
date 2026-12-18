@@ -328,7 +328,7 @@ class DictionaryViewModel(private val c: AppContainer) : ViewModel() {
     init {
         // Re-run the current search when settings that affect results change, or a new dictionary is imported.
         viewModelScope.launch {
-            c.settings.settings.map { listOf(it.activeLanguages, it.sourceLang, it.script) }.distinctUntilChanged().collect { search(debounce = false, record = false) }
+            c.settings.settings.map { listOf(it.dictionaryLanguages, it.sourceLang, it.script) }.distinctUntilChanged().collect { search(debounce = false, record = false) }
         }
         viewModelScope.launch { c.dictionaryDb.version.collect { if (it > 0) search(debounce = false, record = false) } }
         viewModelScope.launch { processPending() }
@@ -381,7 +381,7 @@ class DictionaryViewModel(private val c: AppContainer) : ViewModel() {
             _state.update { it.copy(loading = true, online = null) }
             val s = c.settings.settings.first()
             suspend fun lookupNow() = runCatching {
-                c.dictionary.lookup(q, s.sourceLang, s.activeLanguages, s.script, _state.value.selectedSense)
+                c.dictionary.lookup(q, s.sourceLang, s.dictionaryLanguages, s.script, _state.value.selectedSense)
             }.getOrNull()
             var r = lookupNow()
             _state.update { it.copy(result = r, loading = false) }

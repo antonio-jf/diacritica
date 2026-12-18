@@ -193,6 +193,8 @@ object Themes {
         Lang.IT to LangColor(c(0xDFF3E3), c(0x22713A)),
         Lang.ES to LangColor(c(0xFBE3EC), c(0xA21C4C)),
         Lang.ZH to LangColor(c(0xF6EDCF), c(0x7A5B00)),
+        Lang.KO to LangColor(c(0xDDF1F1), c(0x11666B)),
+        Lang.RU to LangColor(c(0xEDE5F8), c(0x5B2E9E)),
     ) else mapOf(
         Lang.EN to LangColor(c(0x2C313A), c(0xC9CED8)),
         Lang.FR to LangColor(c(0x24305A), c(0xBCCBFA)),
@@ -200,5 +202,7 @@ object Themes {
         Lang.IT to LangColor(c(0x1C3D25), c(0xA8E5B7)),
         Lang.ES to LangColor(c(0x4A1C2E), c(0xF9B6CE)),
         Lang.ZH to LangColor(c(0x40350F), c(0xF0D88A)),
+        Lang.KO to LangColor(c(0x15393B), c(0x9FDCDD)),
+        Lang.RU to LangColor(c(0x33214F), c(0xD3BDF5)),
     )
 }

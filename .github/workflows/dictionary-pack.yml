@@ -48,7 +48,7 @@ jobs:
           done
           [ -n "$ok" ] || { echo "::error::Couldn't download the Wiktextract dump; pass raw_url"; exit 1; }
           curl -fL --retry 3 -o data/cedict_1_0_ts_utf-8_mdbg.txt.gz https://www.mdbg.net/chinese/export/cedict/cedict_1_0_ts_utf-8_mdbg.txt.gz
-          for l in en fr de it es; do
+          for l in en fr de it es ko ru; do
             curl -fL --retry 3 -o "data/${l}_50k.txt" "https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/${l}/${l}_50k.txt"
           done
           ls -la data

@@ -32,6 +32,9 @@ class DictionaryRepository(
         val candidates = when {
             // Chinese characters are always Mandarin, whatever source language is selected.
             TextNorm.containsHan(q) -> listOf(Lang.ZH)
+            // Hangul is always Korean and Cyrillic always Russian, also when they're turned off.
+            TextNorm.containsHangul(q) -> listOf(Lang.KO)
+            TextNorm.containsCyrillic(q) -> listOf(Lang.RU)
             source != null -> listOf(source)
             else -> active.ifEmpty { listOf(Lang.EN) }
         }
@@ -387,6 +390,7 @@ class DictionaryRepository(
             gender = gender, pos = pos, plural = e?.plural, genitive = genitive, ipa = e?.ipa,
             gloss = sense?.gloss ?: c?.label?.takeIf { lang == Lang.EN && it.isNotBlank() },
             example = sense?.example, exampleEn = sense?.exampleEn,
+            roman = roman?.takeIf { lang == Lang.KO || lang == Lang.RU },
             patterns = if (lang == Lang.DE && e != null && pos == "verb") VerbPatterns.load(db, e.id) else emptyList(),
         )
     }

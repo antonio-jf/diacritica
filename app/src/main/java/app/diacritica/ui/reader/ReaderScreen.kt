@@ -200,7 +200,7 @@ private fun Gallery(vm: ReaderViewModel, st: ReaderUiState, settings: AppSetting
         item { ScreenHeader("Reader") }
         item {
             Column(Modifier.padding(horizontal = pad)) {
-                LangPairRow(a, b, Lang.entries, onChange = vm::setLangs)
+                LangPairRow(a, b, Lang.core, onChange = vm::setLangs)
                 Gap(10.dp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PolyChip("My shelf (${shelf.size})", tab == 0, { tab = 0 })
@@ -593,7 +593,7 @@ private fun StoryView(
                             } else {
                                 // Rehearse: pick the language the sentence is shown in (any language; missing ones are translated).
                                 Text("Rehearse from", style = captionStyle(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
-                                (listOf(a, b) + Lang.entries.filter { it != a && it != b }).forEach { l ->
+                                (listOf(a, b) + Lang.core.filter { it != a && it != b }).forEach { l ->
                                     app.diacritica.ui.components.ChoiceMenuItem(
                                         l.englishName, selected = false,
                                         onClick = { menu = false; onRehearse(story.story.id, idx, l) },

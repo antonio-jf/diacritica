@@ -26,6 +26,8 @@ def de(w, s, *t): return tr("German", "de", w, s, *t)
 def it(w, s, *t): return tr("Italian", "it", w, s, *t)
 def es(w, s, *t): return tr("Spanish", "es", w, s, *t)
 def zh(w, s, roman, *t): return tr("Mandarin", "cmn", w, s, *t, roman=roman)
+def ko(w, s, roman, *t): return tr("Korean", "ko", w, s, *t, roman=roman)
+def ru(w, s, roman, *t): return tr("Russian", "ru", w, s, *t, roman=roman)
 
 
 def en_entry(word, pos, ipa, plural, senses, translations):
@@ -60,6 +62,7 @@ ENGLISH = [
              [fr("clé", S_LOCK, "feminine"), de("Schlüssel", S_LOCK, "masculine"),
               it("chiave", S_LOCK, "feminine"), es("llave", S_LOCK, "feminine"),
               zh("鑰匙", S_LOCK, "yàoshi", "Traditional-Chinese"), zh("钥匙", S_LOCK, "yàoshi", "Simplified-Chinese"),
+              ko("열쇠", S_LOCK, "yeolsoe"), ru("ключ", S_LOCK, "ključ", "masculine"),
               fr("tonalité", S_MUSIC, "feminine"), de("Tonart", S_MUSIC, "feminine"),
               it("tonalità", S_MUSIC, "feminine"), es("tonalidad", S_MUSIC, "feminine"), zh("调", S_MUSIC, "diào"),
               fr("touche", S_KEYBOARD, "feminine"), de("Taste", S_KEYBOARD, "feminine"),
@@ -73,16 +76,20 @@ ENGLISH = [
               es("Alemania", S_GERMANY, "feminine"), zh("德國 /德国", S_GERMANY, "Déguó")]),
     en_entry("house", "noun", "/haʊs/", "houses", [("A structure serving as an abode of human beings.", None)],
              [fr("maison", S_HOUSE, "feminine"), de("Haus", S_HOUSE, "neuter"), it("casa", S_HOUSE, "feminine"),
-              es("casa", S_HOUSE, "feminine"), zh("房子", S_HOUSE, "fángzi")]),
+              es("casa", S_HOUSE, "feminine"), zh("房子", S_HOUSE, "fángzi"),
+              ko("집", S_HOUSE, "jip"), ru("дом", S_HOUSE, "dom", "masculine")]),
     en_entry("book", "noun", "/bʊk/", "books", [("A collection of sheets of paper bound together.", None)],
              [fr("livre", S_BOOK, "masculine"), de("Buch", S_BOOK, "neuter"), it("libro", S_BOOK, "masculine"),
-              es("libro", S_BOOK, "masculine"), zh("书", S_BOOK, "shū")]),
+              es("libro", S_BOOK, "masculine"), zh("书", S_BOOK, "shū"),
+              ko("책(冊)", S_BOOK, "chaek"), ru("кни́га", S_BOOK, "kníga", "feminine")]),
     en_entry("water", "noun", "/ˈwɔːtə/", None, [("A substance (of molecular formula H₂O).", None)],
              [fr("eau", S_WATER, "feminine"), de("Wasser", S_WATER, "neuter"), it("acqua", S_WATER, "feminine"),
-              es("agua", S_WATER, "feminine"), zh("水", S_WATER, "shuǐ")]),
+              es("agua", S_WATER, "feminine"), zh("水", S_WATER, "shuǐ"),
+              ko("물", S_WATER, "mul"), ru("вода́", S_WATER, "vodá", "feminine")]),
     en_entry("dog", "noun", "/dɒɡ/", "dogs", [("A mammal, Canis familiaris.", None)],
              [fr("chien", S_DOG, "masculine"), de("Hund", S_DOG, "masculine"), it("cane", S_DOG, "masculine"),
-              es("perro", S_DOG, "masculine"), zh("狗", S_DOG, "gǒu")]),
+              es("perro", S_DOG, "masculine"), zh("狗", S_DOG, "gǒu"),
+              ko("개", S_DOG, "gae"), ru("соба́ка", S_DOG, "sobáka", "feminine")]),
     en_entry("eat", "verb", "/iːt/", None, [("To ingest; to be ingested.", None)],
              [fr("manger", S_EAT), de("essen", S_EAT), it("mangiare", S_EAT), es("comer", S_EAT),
               zh("吃", S_EAT, "chī")]),
@@ -200,6 +207,18 @@ SPANISH = [
           [("teclas", ["plural"])]),
 ]
 
+KOREAN = [
+    entry("Korean", "ko", "집", "noun", "집 • (jip)", "/t͡ɕip̚/", ["house, home"], example="우리 집은 작아요.",
+          example_en="Our house is small."),
+    entry("Korean", "ko", "책", "noun", "책 • (chaek) (hanja 冊)", "/t͡ɕʰɛk̚/", ["book"]),
+]
+
+RUSSIAN = [
+    entry("Russian", "ru", "дом", "noun", "дом • (dom) m inan (genitive до́ма, nominative plural дома́)", "[dom]", ["house"],
+          [("дома́", ["nominative", "plural"]), ("до́ма", ["genitive", "singular"])], "Мой дом ма́ленький.", "My house is small."),
+    entry("Russian", "ru", "книга", "noun", "кни́га • (kníga) f inan", "[ˈknʲiɡə]", ["book"], [("кни́ги", ["nominative", "plural"])]),
+]
+
 CEDICT = """# Sample in CC-CEDICT format
 鑰匙 钥匙 [yao4 shi5] /key/CL:把[ba3]/
 房子 房子 [fang2 zi5] /house/building/CL:所[suo3],套[tao4]/
@@ -235,6 +254,8 @@ def main():
     write_jsonl(data / "de.jsonl", GERMAN)
     write_jsonl(data / "it.jsonl", ITALIAN)
     write_jsonl(data / "es.jsonl", SPANISH)
+    write_jsonl(data / "ko.jsonl", KOREAN)
+    write_jsonl(data / "ru.jsonl", RUSSIAN)
     (data / "cedict.u8").write_text(CEDICT, encoding="utf-8")
     (data / "hsk.tsv").write_text(HSK, encoding="utf-8")
     out = ROOT / "app/src/main/assets/dict/dictionary.db"
@@ -242,6 +263,7 @@ def main():
     subprocess.run([sys.executable, str(HERE.parent / "build_dictionary.py"),
                     "--en", str(data / "en.jsonl"), "--fr", str(data / "fr.jsonl"), "--de", str(data / "de.jsonl"),
                     "--it", str(data / "it.jsonl"), "--es", str(data / "es.jsonl"),
+                    "--ko", str(data / "ko.jsonl"), "--ru", str(data / "ru.jsonl"),
                     "--cedict", str(data / "cedict.u8"), "--hsk", str(data / "hsk.tsv"),
                     "--label", "Starter sample (15 words)", "--out", str(out)], check=True)
 

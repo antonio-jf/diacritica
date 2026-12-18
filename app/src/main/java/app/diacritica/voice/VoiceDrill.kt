@@ -172,37 +172,37 @@ object VoicePhrases {
         val skipped: String = "Skipped. It's",
     )
 
-    private fun names(en: String, fr: String, de: String, it: String, es: String, zh: String) =
-        mapOf(Lang.EN to en, Lang.FR to fr, Lang.DE to de, Lang.IT to it, Lang.ES to es, Lang.ZH to zh)
+    private fun names(en: String, fr: String, de: String, it: String, es: String, zh: String, ko: String, ru: String) =
+        mapOf(Lang.EN to en, Lang.FR to fr, Lang.DE to de, Lang.IT to it, Lang.ES to es, Lang.ZH to zh, Lang.KO to ko, Lang.RU to ru)
 
     private val frames: Map<Lang, Frames> = mapOf(
         Lang.EN to Frames(
-            names("English", "French", "German", "Italian", "Spanish", "Mandarin"),
+            names("English", "French", "German", "Italian", "Spanish", "Mandarin", "Korean", "Russian"),
             { x, l -> "How do you say $x in $l?" }, { l -> "Listen, and say it in $l." }, "Repeat after me.",
             "Right.", "Almost. It's", "The answer is", "I didn't hear you. It's", "Again.", "Skipped. It's",
         ),
         Lang.ES to Frames(
-            names("inglés", "francés", "alemán", "italiano", "español", "chino"),
+            names("inglés", "francés", "alemán", "italiano", "español", "chino", "coreano", "ruso"),
             { x, l -> "¿Cómo se dice $x en $l?" }, { l -> "Escucha y dilo en $l." }, "Repite.",
             "¡Correcto!", "Casi. Es", "La respuesta es", "No te oí. La respuesta es", "Otra vez.", "Saltada. Es",
         ),
         Lang.FR to Frames(
-            names("anglais", "français", "allemand", "italien", "espagnol", "chinois"),
+            names("anglais", "français", "allemand", "italien", "espagnol", "chinois", "coréen", "russe"),
             { x, l -> "Comment dit-on $x en $l ?" }, { l -> "Écoute, et dis-le en $l." }, "Répète.",
             "Exact !", "Presque. C'est", "La réponse est", "Je ne t'ai pas entendu. C'est", "Encore une fois.", "On passe. C'est",
         ),
         Lang.DE to Frames(
-            names("Englisch", "Französisch", "Deutsch", "Italienisch", "Spanisch", "Chinesisch"),
+            names("Englisch", "Französisch", "Deutsch", "Italienisch", "Spanisch", "Chinesisch", "Koreanisch", "Russisch"),
             { x, l -> "Wie sagt man $x auf $l?" }, { l -> "Hör zu und sag es auf $l." }, "Sprich nach.",
             "Richtig!", "Fast. Es heißt", "Die Antwort ist", "Ich habe dich nicht gehört. Es heißt", "Noch einmal.", "Übersprungen. Es heißt",
         ),
         Lang.IT to Frames(
-            names("inglese", "francese", "tedesco", "italiano", "spagnolo", "cinese"),
+            names("inglese", "francese", "tedesco", "italiano", "spagnolo", "cinese", "coreano", "russo"),
             { x, l -> "Come si dice $x in $l?" }, { l -> "Ascolta e dillo in $l." }, "Ripeti.",
             "Giusto!", "Quasi. Si dice", "La risposta è", "Non ti ho sentito. Si dice", "Ancora una volta.", "Saltata. Si dice",
         ),
         Lang.ZH to Frames(
-            names("英语", "法语", "德语", "意大利语", "西班牙语", "中文"),
+            names("英语", "法语", "德语", "意大利语", "西班牙语", "中文", "韩语", "俄语"),
             { x, l -> "“$x”用${l}怎么说？" }, { l -> "请听，然后用${l}说。" }, "请跟我读。",
             "对！", "差不多。应该是", "答案是", "我没听到。答案是", "再说一遍。", "跳过。答案是",
         ),
