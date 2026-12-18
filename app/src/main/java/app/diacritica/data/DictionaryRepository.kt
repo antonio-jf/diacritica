@@ -490,6 +490,58 @@ class DictionaryRepository(
         }
     }
 
+    /** One dictionary word inside a longer Chinese word or phrase. */
+    data class PartInfo(val word: String, val traditional: String?, val pinyin: String, val meaning: String)
+
+    /**
+     * The dictionary words that make up a longer Chinese word or phrase: 高速公路 → 高速 + 公路,
+     * 中华人民共和国 → 中华 + 人民 + 共和国. Split into the fewest CC-CEDICT words (never the whole thing),
+     * up to 6 characters each. Empty when no part is longer than one character (the Characters list says it all).
+     * The reading that matches [wordPinyin] (one syllable per character) is preferred.
+     */
+    suspend fun wordParts(word: String, wordPinyin: String?): List<PartInfo> = withContext(Dispatchers.IO) {
+        val chars = word.codePoints().toArray().map { String(Character.toChars(it)) }
+        val n = chars.size
+        if (n < 3 || n > 24 || !chars.all { TextNorm.containsHan(it) }) return@withContext emptyList()
+        val db = database.get()
+        val known = HashMap<String, Boolean>()
+        fun exists(p: String) = known.getOrPut(p) {
+            db.rawQuery("SELECT 1 FROM zh WHERE simp = ?1 OR trad = ?1 LIMIT 1", arrayOf(p)).use { it.moveToFirst() }
+        }
+        // Fewest pieces; single characters are always allowed so every word can be split.
+        val best = IntArray(n + 1) { Int.MAX_VALUE }
+        val from = IntArray(n + 1) { -1 }
+        best[0] = 0
+        for (i in 0 until n) {
+            if (best[i] == Int.MAX_VALUE) continue
+            for (len in minOf(6, n - i) downTo 1) {
+                if (len == n) continue
+                val piece = chars.subList(i, i + len).joinToString("")
+                if (len > 1 && !exists(piece)) continue
+                if (best[i] + 1 < best[i + len]) { best[i + len] = best[i] + 1; from[i + len] = i }
+            }
+        }
+        val cuts = generateSequence(n) { j -> from[j].takeIf { it >= 0 && j > 0 } }.toList().reversed()
+        val spans = cuts.zipWithNext()
+        if (spans.none { (a, b) -> b - a > 1 }) return@withContext emptyList()
+        val syllables = wordPinyin?.trim()?.split(Regex("\\s+"))?.takeIf { it.size == n }
+        spans.map { (a, b) ->
+            val piece = chars.subList(a, b).joinToString("")
+            val rows = zhRows(db, piece)
+            val want = syllables?.subList(a, b)?.joinToString(" ")
+            val row = want?.let { w -> rows.firstOrNull { it.pinyin.equals(w, ignoreCase = true) } }
+                ?: want?.let { w -> rows.firstOrNull { TextNorm.normalize(it.pinyin) == TextNorm.normalize(w) } }
+                ?: rows.firstOrNull { r -> r.definitions.any { useful(it) } }
+                ?: rows.firstOrNull()
+            PartInfo(
+                word = piece,
+                traditional = row?.traditional?.takeIf { it != piece && it != row.simplified },
+                pinyin = row?.pinyin ?: want ?: "",
+                meaning = row?.definitions?.filter { useful(it) }?.take(2)?.joinToString("; ") { shortDef(it) }.orEmpty(),
+            )
+        }
+    }
+
     /** Skips CEDICT lines that say nothing about the meaning ("surname Li", "variant of 着", "CL:個|个"). */
     private fun useful(d: String): Boolean {
         val l = d.lowercase()

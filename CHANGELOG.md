@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Mandarin: longer words and phrases show the **words** they're made of above the Characters list, with pinyin and meaning (高速公路 → 高速 gāosù *high speed* · 公路 gōnglù *highway*; 中华人民共和国 → 中华 · 人民 · 共和国). Tap one to look it up. In the Dictionary, the full entry and the word sheet.
 - Books: bookmarks show in the text: a small ribbon in the right margin and a faint line across the page where each one is.
 - Fix (Books): closing a book and opening it again went back to the last place you had jumped to (often a bookmark) instead of where you were reading. The position is also saved right away when you leave the book.
 - Books: bookmarks and the place you stopped reading now remember how far down a paragraph you were, not just which paragraph. Books with paragraphs that run for pages (Saramago's *Cecità*, for one) no longer send you back to the top of the paragraph. A bookmark is labelled with the text where it was set, and one paragraph can hold several bookmarks. Bookmarks made before this still open at the start of their paragraph.
