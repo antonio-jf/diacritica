@@ -84,5 +84,6 @@ class DiacriticaApp : Application() {
         // Re-register the daily backup (no-op if already scheduled or no folder chosen).
         runCatching { container.autoBackup.schedule() }
         runCatching { DailyNotifier.schedule(this) }
+        runCatching { app.diacritica.widget.SavedWordGlance.schedule(this) }
     }
 }

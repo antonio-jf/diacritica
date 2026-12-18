@@ -3,4 +3,8 @@
     <string name="app_name">Diacritica</string>
     <string name="process_text_label">Look up in Diacritica</string>
     <string name="ask_text_label">Ask Diacritica</string>
+    <string name="widget_saved_word_label">Saved word</string>
+    <string name="widget_saved_word_description">One of your saved words with its meaning, a new one every 15 minutes</string>
+    <string name="widget_saved_word_next">Another word</string>
+    <string name="widget_saved_word_next_symbol" translatable="false">↻</string>
 </resources>

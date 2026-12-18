@@ -211,6 +211,7 @@ fun SettingsScreen(
                 }
             }
             item { SwitchRow("Cards from lookups", "Not only starred words", s.reviewFromHistory, vm::setReviewFromHistory) }
+            item { LockWordRow() }
             item {
                 SwitchRow(
                     "Translate a sentence", "Saved words: translate a sentence that uses the word into its language",

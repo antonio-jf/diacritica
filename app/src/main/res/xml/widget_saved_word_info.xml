@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A saved word to glance at. updatePeriodMillis is the system minimum; SavedWordWorker refreshes every 15 min. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_saved_word_description"
+    android:initialLayout="@layout/widget_saved_word"
+    android:previewLayout="@layout/widget_saved_word"
+    android:minWidth="180dp"
+    android:minHeight="60dp"
+    android:targetCellWidth="4"
+    android:targetCellHeight="1"
+    android:minResizeWidth="140dp"
+    android:minResizeHeight="50dp"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="1800000"
+    android:widgetCategory="home_screen|keyguard" />
