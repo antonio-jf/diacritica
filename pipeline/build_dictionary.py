@@ -9,14 +9,14 @@ in the app through Settings > Dictionary data > Import.
 Inputs (all optional except --en; plain or .gz):
   --en      kaikki.org English-language extract of English Wiktionary (gives the
             English headwords and their translation tables: the cross-language links)
-  --fr/--de/--it/--es
+  --fr/--de/--it/--es/--ko/--ru
             kaikki.org extracts for those languages (gender, plurals, IPA, forms,
             English glosses, examples)
   --cedict  CC-CEDICT file (cedict_ts.u8 / cedict_1_0_ts_utf-8_mdbg.txt.gz)
   --hsk     optional TSV/CSV with "word<TAB or ,>level" (HSK badge)
   --top N --freq-dir DIR
             keep only the N most common words per language (smaller app). DIR holds frequency
-            lists named en.txt, fr.txt, de.txt, it.txt, es.txt with one "word count" per line,
+            lists named en.txt, fr.txt, de.txt, it.txt, es.txt, ko.txt, ru.txt with one "word count" per line,
             most common first (e.g. github.com/hermitdave/FrequencyWords, files xx_50k.txt).
             Words missing from the trimmed dictionary are downloaded by the app when needed.
 
@@ -40,8 +40,10 @@ import unicodedata
 from typing import Iterable, Iterator
 
 SCHEMA_VERSION = 1
-TARGET_LANGS = ("en", "fr", "de", "it", "es", "zh")
-WIKT_CODES = {"fr": "fr", "de": "de", "it": "it", "es": "es", "cmn": "zh"}
+TARGET_LANGS = ("en", "fr", "de", "it", "es", "zh", "ko", "ru")
+# Languages with their own Wiktionary entries (gender, forms, IPA, glosses); Mandarin comes from CC-CEDICT.
+ENTRY_LANGS = ("fr", "de", "it", "es", "ko", "ru")
+WIKT_CODES = {"fr": "fr", "de": "de", "it": "it", "es": "es", "cmn": "zh", "ko": "ko", "ru": "ru"}
 # Proper nouns ("name": Germany, Paris, Shakespeare) are kept: countries and cities have translation tables.
 SKIP_POS = {"character", "symbol", "suffix", "prefix", "infix", "affix",
             "interfix", "circumfix", "punct", "romanization", "abbrev", "soft-redirect"}
@@ -296,6 +298,15 @@ def clean_zh(raw: str) -> tuple[str, str | None] | None:
     return simp, trad
 
 
+_KO_PARENS = re.compile(r"\s*[(（][^)）]*[)）]")
+
+
+def clean_ko(raw: str) -> str:
+    """Wiktionary sometimes adds the hanja in parentheses ("학교(學校)"); keep the hangul.
+    Mirrors WiktextractImporter.cleanKo() in the app."""
+    return _KO_PARENS.sub("", raw).strip()
+
+
 def gender_from_tags(tags: Iterable[str]) -> str | None:
     tags = set(tags or [])
     g = [x for t, x in (("masculine", "m"), ("feminine", "f"), ("neuter", "n"), ("common", "c")) if t in tags]
@@ -307,6 +318,9 @@ def gender_from_tags(tags: Iterable[str]) -> str | None:
     return s
 
 
+# Non-Latin scripts write the transliteration after the word: "дом • (dom) m inan". Russian heads carry stress marks.
+_TRANSLIT = re.compile(r"^\s*•\s*\([^)]*\)")
+_STRESS = re.compile("[\u0300\u0301]")
 _HEAD_GENDER = re.compile(r"^\s+(m|f|n|c)(?:\s*(?:or|,|/)\s*(m|f|n))?(\s+pl\b)?(?=\s|$|\()")
 
 
@@ -315,9 +329,9 @@ def entry_gender(e: dict) -> str | None:
     if g:
         return g
     for ht in e.get("head_templates") or []:
-        exp, word = ht.get("expansion") or "", e.get("word") or ""
+        exp, word = _STRESS.sub("", ht.get("expansion") or ""), _STRESS.sub("", e.get("word") or "")
         if exp.startswith(word):
-            m = _HEAD_GENDER.match(exp[len(word):])
+            m = _HEAD_GENDER.match(_TRANSLIT.sub("", exp[len(word):]))
             if m:
                 s = m.group(1) + ("/" + m.group(2) if m.group(2) else "")
                 return s + (" pl" if m.group(3) else "")
@@ -494,7 +508,7 @@ def load_frequency(freq_dir: str | None, top: int | None) -> dict[str, set[str]]
         return {}
     import os
     out: dict[str, set[str]] = {}
-    for lang in ("en", "fr", "de", "it", "es"):
+    for lang in ("en",) + ENTRY_LANGS:
         import glob
         matches = [os.path.join(freq_dir, f"{lang}.txt")] + sorted(glob.glob(os.path.join(freq_dir, f"{lang}_*.txt")))
         path = next((m for m in matches if os.path.exists(m)), None)
@@ -604,6 +618,10 @@ class Builder:
                         continue
                     simp, marks = self.zh_lookup.get(cz[0], (cz[0], None))
                     tw, roman = simp, roman or marks
+                elif lang == "ko":
+                    tw = clean_ko(tw)
+                    if not tw:
+                        continue
                 key = (lang, tw)
                 if key in seen:
                     continue
@@ -613,21 +631,21 @@ class Builder:
             self.con.executemany("INSERT INTO translation VALUES (?,?,?,?,?,?,?)", rows)
 
 
-_TOP_LANG = re.compile(r'"lang_code": ?"(en|fr|de|it|es)"')
+_TOP_LANG = re.compile(r'"lang_code": ?"(en|fr|de|it|es|ko|ru)"')
 
 
 def build_from_raw(args: argparse.Namespace, b: "Builder") -> list[str]:
     """
     Single combined kaikki file (raw-wiktextract-data.jsonl.gz, all languages).
     Pass 1: English entries are imported (concepts + translations) and French/German/Italian/
-    Spanish lines are set aside in temporary files. Pass 2: those entries are imported, so the
+    Spanish/Korean/Russian lines are set aside in temporary files. Pass 2: those entries are imported, so the
     common-words filter already knows which words are translations of kept English words.
     """
     import os
     import tempfile
     tmpdir = tempfile.mkdtemp(prefix="diacritica-")
     outs = {lng: gzip.open(os.path.join(tmpdir, f"{lng}.jsonl.gz"), "wt", encoding="utf-8", compresslevel=1)
-            for lng in ("fr", "de", "it", "es")}
+            for lng in ENTRY_LANGS}
     t0, kept = time.time(), {lng: 0 for lng in outs}
     with open_text(args.raw) as fh:
         for n, line in enumerate(fh):
@@ -690,7 +708,7 @@ def build(args: argparse.Namespace) -> None:
             b.add_entry("en", e)
         print(f"English: {b.next_concept - 1:,} concepts", file=sys.stderr)
 
-    for lang in ("fr", "de", "it", "es"):
+    for lang in ENTRY_LANGS:
         path = getattr(args, lang)
         if not path or args.raw:
             continue
@@ -702,7 +720,7 @@ def build(args: argparse.Namespace) -> None:
             b.add_entry(lang, e)
         print(f"{lang}: {b.next_entry - count:,} entries", file=sys.stderr)
 
-    langs = ["en"] + [lng for lng in ("fr", "de", "it", "es") if getattr(args, lng) or lng in raw_langs] + (["zh"] if args.cedict else [])
+    langs = ["en"] + [lng for lng in ENTRY_LANGS if getattr(args, lng) or lng in raw_langs] + (["zh"] if args.cedict else [])
     meta = {"schema_version": str(SCHEMA_VERSION), "built_at": time.strftime("%Y-%m-%d"),
             "languages": ",".join(langs), "label": args.label,
             "sources": "Wiktionary via Wiktextract (CC BY-SA); CC-CEDICT (CC BY-SA)",
@@ -720,7 +738,7 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--en", help="English extract (per-language files)")
     p.add_argument("--raw", help="combined raw-wiktextract-data.jsonl(.gz) with all languages (replaces --en/--fr/...)")
-    for lang in ("fr", "de", "it", "es"):
+    for lang in ENTRY_LANGS:
         p.add_argument(f"--{lang}")
     p.add_argument("--cedict")
     p.add_argument("--hsk")
@@ -728,10 +746,10 @@ def main() -> None:
     p.add_argument("--label", default="Full dictionary")
     p.add_argument("--limit", type=int, help="only read the first N lines of each file (testing)")
     p.add_argument("--top", type=int, help="keep only the N most common words per language (needs --freq-dir)")
-    p.add_argument("--freq-dir", help="folder with en.txt, fr.txt, de.txt, it.txt, es.txt frequency lists")
+    p.add_argument("--freq-dir", help="folder with en.txt, fr.txt, de.txt, it.txt, es.txt, ko.txt, ru.txt frequency lists")
     args = p.parse_args()
     if not args.en and not args.raw:
-        p.error("give --raw (combined file) or --en (+ --fr/--de/--it/--es)")
+        p.error("give --raw (combined file) or --en (+ --fr/--de/--it/--es/--ko/--ru)")
     build(args)
 
 

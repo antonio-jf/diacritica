@@ -90,7 +90,7 @@ data class AppSettings(
     val strokeStyle: StrokeStyle = StrokeStyle.BRUSH,
     val languageColors: Boolean = false,
     val languageOrder: List<Lang> = Lang.defaultOrder,
-    val enabled: Set<Lang> = Lang.defaultOrder.toSet(),
+    val enabled: Set<Lang> = Lang.core.toSet(),
     /** null = auto-detect */
     val sourceLang: Lang? = Lang.EN,
     val script: ScriptPreference = ScriptPreference.SIMPLIFIED_FIRST,
@@ -168,6 +168,12 @@ data class AppSettings(
     val storyHsk: Int = 3,
 ) {
     val activeLanguages: List<Lang> get() = languageOrder.filter { it in enabled }
+
+    /** Languages turned off in Settings › Languages, in the user's order. */
+    val inactiveLanguages: List<Lang> get() = languageOrder.filter { it !in enabled }
+
+    /** Dictionary: searchable and shown in every language; turned-off languages come last. */
+    val dictionaryLanguages: List<Lang> get() = activeLanguages + inactiveLanguages
 
     /** Rehearse targets, in the user's order. */
     val rehearseLanguages: List<Lang> get() = activeLanguages.filter { rehearseLangs.isEmpty() || it in rehearseLangs }.ifEmpty { activeLanguages }

@@ -75,6 +75,23 @@ class SampleDb(unittest.TestCase):
         self.assertEqual(rows["de"], "Schlüssel|m|")
         self.assertEqual(rows["zh"], "钥匙||yàoshi")  # traditional and simplified collapse into one row
 
+    def test_korean_russian(self):
+        rows = dict(self.q("SELECT t.lang, t.word || '|' || IFNULL(t.gender,'') || '|' || IFNULL(t.roman,'') "
+                           "FROM translation t JOIN concept c ON c.id=t.concept_id "
+                           "WHERE c.en_norm='book'"))
+        self.assertEqual(rows["ko"], "책||chaek")  # hanja in parentheses dropped
+        self.assertEqual(rows["ru"], "кни́га|f|kníga")
+        # Searching Russian without the stress mark, and Korean, finds the concept.
+        self.assertEqual(self.q("SELECT c.en_word FROM translation t JOIN concept c ON c.id=t.concept_id "
+                                "WHERE t.lang='ru' AND t.norm=?", normalize("книга")), [("book",)])
+        self.assertEqual(self.q("SELECT c.en_word FROM translation t JOIN concept c ON c.id=t.concept_id "
+                                "WHERE t.lang='ko' AND t.norm=?", normalize("집")), [("house",)])
+        e = self.q("SELECT gender, ipa FROM entry WHERE lang='ru' AND word='дом'")[0]
+        self.assertEqual(e, ("m", "[dom]"))
+        self.assertEqual(self.q("SELECT count(*) FROM entry WHERE lang='ko'"), [(2,)])
+        langs = self.q("SELECT value FROM meta WHERE key='languages'")[0][0].split(",")
+        self.assertEqual(langs, ["en", "fr", "de", "it", "es", "ko", "ru", "zh"])
+
     def test_reverse_lookup(self):
         rows = self.q("SELECT c.en_word FROM translation t JOIN concept c ON c.id=t.concept_id "
                       "WHERE t.lang='de' AND t.norm=?", normalize("schlussel"))

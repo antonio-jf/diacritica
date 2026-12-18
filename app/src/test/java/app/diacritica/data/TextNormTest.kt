@@ -16,6 +16,17 @@ class TextNormTest {
         assertEquals("tonalita", TextNorm.normalize("tonalità"))
     }
 
+    @Test fun koreanAndRussian() {
+        // Same keys as the pipeline: Russian stress marks and ё's dots go; hangul splits into its letters (NFD).
+        assertEquals("книга", TextNorm.normalize("кни́га"))
+        assertEquals("елка", TextNorm.normalize("Ёлка"))
+        assertEquals("\u110C\u1175\u11B8", TextNorm.normalize("집"))
+        assertTrue(TextNorm.containsHangul("열쇠"))
+        assertTrue(TextNorm.containsCyrillic("ключ"))
+        assertFalse(TextNorm.containsHangul("key"))
+        assertFalse(TextNorm.containsCyrillic("钥匙"))
+    }
+
     @Test fun pinyin() {
         assertTrue(TextNorm.containsHan("钥匙"))
         assertTrue(TextNorm.looksLikeNumberedPinyin("yao4shi"))

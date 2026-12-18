@@ -39,7 +39,13 @@ class OnlineLookup(
         if (q.isEmpty()) return Outcome.NOT_FOUND to null
         if (TextNorm.containsHan(q) || source == Lang.ZH) return fetchForChinese(q)
         if (!isOnline()) return Outcome.OFFLINE to null
-        val candidates = (source?.let { listOf(it) } ?: (listOf(Lang.EN) + active)).filter { it != Lang.ZH }.distinct()
+        // Hangul is always Korean and Cyrillic always Russian, whether or not they're turned on.
+        val byScript = when {
+            TextNorm.containsHangul(q) -> Lang.KO
+            TextNorm.containsCyrillic(q) -> Lang.RU
+            else -> null
+        }
+        val candidates = ((source ?: byScript)?.let { listOf(it) } ?: (listOf(Lang.EN) + active)).filter { it != Lang.ZH }.distinct()
         var failed = false
         for (lang in candidates) {
             when (val r = client.fetch(lang, q)) {

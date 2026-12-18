@@ -26,6 +26,8 @@ data class WordInfo(
     val pinyin: String? = null,
     val measure: String? = null,
     val hsk: Int? = null,
+    /** Korean and Russian: the romanization from Wiktionary's translation tables ("hakgyo", "sobáka"). */
+    val roman: String? = null,
     /** Where the word came from when not from Wiktionary's translation tables (e.g. "CC-CEDICT"). */
     val source: String? = null,
     /** German verbs: sich, and the prepositions and cases their objects take ("sich freuen auf + Akk."). */

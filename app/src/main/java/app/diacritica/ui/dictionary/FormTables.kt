@@ -145,6 +145,7 @@ private fun pronouns(lang: Lang): Map<Pair<Int, Boolean>, String> {
         Lang.FR -> listOf("je", "tu", "il/elle", "nous", "vous", "ils/elles")
         Lang.IT -> listOf("io", "tu", "lui/lei", "noi", "voi", "loro")
         Lang.ES -> listOf("yo", "tú", "él/ella", "nosotros", "vosotros", "ellos/ellas")
+        Lang.RU -> listOf("я", "ты", "он/она", "мы", "вы", "они")
         else -> listOf("I", "you", "he/she", "we", "you", "they")
     }
     return mapOf(

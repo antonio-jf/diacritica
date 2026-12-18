@@ -87,8 +87,8 @@ class GrammarViewModel(private val c: AppContainer) : ViewModel() {
         }
     }
 
-    private val active = MutableStateFlow<List<Lang>>(Lang.entries.toList())
-    init { viewModelScope.launch { c.settings.settings.collect { s -> active.value = s.activeLanguages.ifEmpty { Lang.entries.toList() } } } }
+    private val active = MutableStateFlow<List<Lang>>(Lang.core)
+    init { viewModelScope.launch { c.settings.settings.collect { s -> active.value = s.activeLanguages.ifEmpty { Lang.core } } } }
     /** Your languages, for Ask for a lesson. */
     val activeLangs: StateFlow<List<Lang>> = active.asStateFlow()
 

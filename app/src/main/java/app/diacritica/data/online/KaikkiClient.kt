@@ -35,6 +35,7 @@ class KaikkiClient {
     private fun languageName(lang: Lang): String = when (lang) {
         Lang.EN -> "English"; Lang.FR -> "French"; Lang.DE -> "German"
         Lang.IT -> "Italian"; Lang.ES -> "Spanish"; Lang.ZH -> "Chinese"
+        Lang.KO -> "Korean"; Lang.RU -> "Russian"
     }
 
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
@@ -45,9 +46,10 @@ class KaikkiClient {
         return "https://kaikki.org/dictionary/${languageName(lang)}/meaning/${enc(c1)}/${enc(c2)}/${enc(word)}.jsonl"
     }
 
-    /** Tries the word as typed, then lowercase, then capitalized (German nouns). */
+    /** Tries the word as typed, then lowercase, then capitalized (German nouns). Russian stress marks are dropped. */
     suspend fun fetch(lang: Lang, word: String): Result {
-        val variants = linkedSetOf(word.trim(), word.trim().lowercase(), word.trim().lowercase().replaceFirstChar { it.titlecase() })
+        val w = if (lang == Lang.RU) word.replace("\u0301", "").replace("\u0300", "") else word
+        val variants = linkedSetOf(w.trim(), w.trim().lowercase(), w.trim().lowercase().replaceFirstChar { it.titlecase() })
         var last: Result = Result.NotFound
         for (v in variants) {
             if (v.isEmpty()) continue

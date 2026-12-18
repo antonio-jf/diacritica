@@ -180,7 +180,7 @@ fun SettingsScreen(
                 Setting("Search from") {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         PolyChip("Auto", s.sourceLang == null, { vm.setSourceLang(null) })
-                        s.activeLanguages.forEach { l -> PolyChip(l.short, s.sourceLang == l, { vm.setSourceLang(l) }) }
+                        s.dictionaryLanguages.forEach { l -> PolyChip(l.short, s.sourceLang == l, { vm.setSourceLang(l) }) }
                     }
                 }
             }

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Korean and Russian** (한국어, Русский) added as languages 7 and 8, **turned off** for now (Settings › Languages has a switch for each; new installs start with the original six). Even while off, the Dictionary searches in them and shows their translations, always **below your active languages**. Hangul is looked up as Korean and Cyrillic as Russian automatically; the source menu lists them under "Turned off". Translations show their romanization (책 chaek, кни́га kníga). Russian stress marks are kept in translations but not needed when you type. The full dictionary pack gets Korean and Russian entries (30,000 most common words each) the next time it's rebuilt; until then they come from the translation tables of words downloaded online.
 - Saved word widget: larger by default (full width, about three rows tall) and every line now grows or shrinks with the widget, so a big widget gets big text instead of empty space. The other languages are back on their own line.
 - Saved word widget: fits the small fixed size LockStar gives it. The word shrinks to fit instead of being cut off, ↻ moved to the corner, and the translation in the phone's language sits right under the pinyin, with the other languages after it in smaller text. If neither the dictionary nor an on-device model has a translation, Gemini translates the word once and the app keeps the result.
 - Mandarin: when a word's own pinyin doesn't decide, the common reading wins (骑 qí *to ride*, not jì, a Taiwan reading).

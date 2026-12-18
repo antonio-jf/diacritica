@@ -85,6 +85,7 @@ fun grammarLine(w: WordInfo): String? {
             if (w.gender == null && w.pos != null && w.pos != "noun") add(w.pos)
             w.plural?.let { add("pl. $it") }
             w.genitive?.let { add("gen. $it") }
+            w.roman?.let { add(it) }
             w.ipa?.let { add(it) }
         }
     }

@@ -70,11 +70,14 @@ class OnDeviceTranslator {
             Lang.IT -> TranslateLanguage.ITALIAN
             Lang.ES -> TranslateLanguage.SPANISH
             Lang.ZH -> TranslateLanguage.CHINESE
+            Lang.KO -> TranslateLanguage.KOREAN
+            Lang.RU -> TranslateLanguage.RUSSIAN
         }
 
         /** ML Kit/BCP-47 tags ("fr", "zh", "zh-Latn", "und") → the app's languages. */
         fun fromTag(tag: String): Lang? = when (tag.lowercase().substringBefore('-')) {
             "en" -> Lang.EN; "fr" -> Lang.FR; "de" -> Lang.DE; "it" -> Lang.IT; "es" -> Lang.ES; "zh" -> Lang.ZH
+            "ko" -> Lang.KO; "ru" -> Lang.RU
             else -> null
         }
     }

@@ -91,7 +91,7 @@ class VocabularyViewModel(private val c: AppContainer, context: Context) : ViewM
                 val raw = runCatching { VocabSets.all(app) }.getOrDefault(emptyList()) + custom.load()
                 raw.map { inScript(it, s.script) }
             }
-            val langs = s.activeLanguages.ifEmpty { Lang.entries.toList() }
+            val langs = s.activeLanguages.filter { it in Lang.core }.ifEmpty { Lang.core }
             val learning = langs.filter { it != Lang.EN && it != Lang.ES }
             val saved = prefs.getString("lang", null)?.let { Lang.fromCode(it) }?.takeIf { it in langs }
             val lang = saved ?: learning.firstOrNull() ?: langs.first()

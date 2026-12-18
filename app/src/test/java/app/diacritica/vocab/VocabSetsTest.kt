@@ -17,7 +17,7 @@ class VocabSetsTest {
         sets.forEach { s ->
             assertTrue(s.id, s.words.size >= 7)
             s.words.forEach { w ->
-                Lang.entries.forEach { l -> assertTrue("${s.id} ${w.form(Lang.EN)} $l", w.form(l).isNotBlank()) }
+                Lang.core.forEach { l -> assertTrue("${s.id} ${w.form(Lang.EN)} $l", w.form(l).isNotBlank()) }
                 assertTrue("${s.id} ${w.form(Lang.EN)} pinyin", w.pinyin.isNotBlank())
                 assertEquals("${s.id} ${w.form(Lang.EN)} alternatives", VocabCheck.alternatives(w.form(Lang.ZH)).size, VocabCheck.alternatives(w.pinyin).size)
             }

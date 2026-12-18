@@ -24,7 +24,16 @@ object WiktextractImporter {
         "interfix", "circumfix", "punct", "romanization", "abbrev", "soft-redirect",
     )
     private val junkFormTags = setOf("table-tags", "inflection-template", "class", "romanization")
-    private val wiktCodes = mapOf("fr" to Lang.FR, "de" to Lang.DE, "it" to Lang.IT, "es" to Lang.ES, "cmn" to Lang.ZH)
+    private val wiktCodes = mapOf(
+        "fr" to Lang.FR, "de" to Lang.DE, "it" to Lang.IT, "es" to Lang.ES, "cmn" to Lang.ZH, "ko" to Lang.KO, "ru" to Lang.RU,
+    )
+    // Non-Latin scripts write the transliteration after the word: "дом • (dom) m inan". Russian heads carry stress marks.
+    private val translit = Regex("^\\s*•\\s*\\([^)]*\\)")
+    private val stress = Regex("[\\u0300\\u0301]")
+    private val koParens = Regex("\\s*[(（][^)）]*[)）]")
+
+    /** Wiktionary sometimes adds the hanja in parentheses ("학교(學校)"); keep the hangul. Mirrors clean_ko() in the pipeline. */
+    fun cleanKo(raw: String): String = koParens.replace(raw, "").trim()
     private val headGender = Regex("^\\s+(m|f|n|c)(?:\\s*(?:or|,|/)\\s*(m|f|n))?(\\s+pl\\b)?(?=\\s|$|\\()")
     private val articles = setOf("der", "die", "das", "den", "dem", "des", "le", "la", "les", "l'", "il", "lo", "gli", "i", "el", "los", "las")
     private const val MAX_SENSES = 8
@@ -143,6 +152,8 @@ object WiktextractImporter {
                 if (lang == Lang.ZH) {
                     tw = ZhClean.split(tw)?.simplified ?: return@forEachIndexed
                     zhSimplified(db, tw)?.let { (simp, marks) -> tw = simp; if (roman == null) roman = marks }
+                } else if (lang == Lang.KO) {
+                    tw = cleanKo(tw).ifEmpty { return@forEachIndexed }
                 }
                 if (!seen.add(lang.code + ":" + tw)) return@forEachIndexed
                 db.insert("translation", null, ContentValues().apply {
@@ -182,9 +193,10 @@ object WiktextractImporter {
         genderFromTags(e.strs("tags"))?.let { return it }
         val word = e.str("word").orEmpty()
         for (ht in e.objs("head_templates")) {
-            val exp = ht.str("expansion").orEmpty()
-            if (exp.startsWith(word)) {
-                val m = headGender.find(exp.substring(word.length)) ?: continue
+            val exp = stress.replace(ht.str("expansion").orEmpty(), "")
+            val bare = stress.replace(word, "")
+            if (exp.startsWith(bare)) {
+                val m = headGender.find(translit.replace(exp.substring(bare.length), "")) ?: continue
                 if (m.range.first != 0) continue
                 val g2 = m.groupValues[2]
                 return m.groupValues[1] + (if (g2.isNotEmpty()) "/$g2" else "") + (if (m.groupValues[3].isNotEmpty()) " pl" else "")
