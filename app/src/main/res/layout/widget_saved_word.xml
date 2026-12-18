@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Saved word widget, compact enough for the fixed size LockStar gives it (about 190 × 95 dp):
-     the word (shrinks to fit, language label above it), pinyin, then one text with the translation in the
-     phone's language and, smaller, the other languages. ↻ sits in the corner so the text keeps the width.
-     Some hosts drop the root view's padding, so the spacing lives on the inner layout. -->
+<!-- Saved word widget. Every line shrinks or grows with the box (weights + auto-size), so it reads well
+     both at the small fixed size some hosts give it and when it's large: the word, pinyin (Mandarin),
+     the translation in the phone's language, then the other languages. ↻ sits in the corner.
+     Some hosts (LockStar) drop the root view's padding, so the spacing lives on the inner layout. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
@@ -12,29 +12,28 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:gravity="center_vertical"
         android:orientation="vertical"
-        android:paddingStart="16dp"
-        android:paddingTop="8dp"
-        android:paddingEnd="16dp"
-        android:paddingBottom="8dp">
+        android:paddingStart="20dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="14dp">
 
         <TextView
             android:id="@+id/widget_lang"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="28dp"
             android:textColor="#99FFFFFF"
-            android:textSize="11sp"
+            android:textSize="12sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/widget_word"
             android:layout_width="match_parent"
-            android:layout_height="34dp"
-            android:layout_marginEnd="28dp"
-            android:autoSizeMaxTextSize="28sp"
-            android:autoSizeMinTextSize="14sp"
+            android:layout_height="0dp"
+            android:layout_marginEnd="32dp"
+            android:layout_weight="1.4"
+            android:autoSizeMaxTextSize="60sp"
+            android:autoSizeMinTextSize="16sp"
             android:autoSizeStepGranularity="1sp"
             android:autoSizeTextType="uniform"
             android:gravity="center_vertical"
@@ -44,31 +43,56 @@
 
         <TextView
             android:id="@+id/widget_reading"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="0.55"
+            android:autoSizeMaxTextSize="26sp"
+            android:autoSizeMinTextSize="12sp"
+            android:autoSizeStepGranularity="1sp"
+            android:autoSizeTextType="uniform"
+            android:gravity="center_vertical"
             android:maxLines="1"
             android:textColor="#FF7FB8FF"
             android:textSize="14sp" />
 
         <TextView
             android:id="@+id/widget_translation"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="0.9"
+            android:autoSizeMaxTextSize="26sp"
+            android:autoSizeMinTextSize="12sp"
+            android:autoSizeStepGranularity="1sp"
+            android:autoSizeTextType="uniform"
+            android:gravity="center_vertical"
             android:maxLines="2"
             android:textColor="#FFFFFFFF"
             android:textSize="15sp" />
+
+        <TextView
+            android:id="@+id/widget_meaning"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="0.75"
+            android:autoSizeMaxTextSize="18sp"
+            android:autoSizeMinTextSize="10sp"
+            android:autoSizeStepGranularity="1sp"
+            android:autoSizeTextType="uniform"
+            android:gravity="top"
+            android:maxLines="2"
+            android:textColor="#A6FFFFFF"
+            android:textSize="12sp" />
     </LinearLayout>
 
     <TextView
         android:id="@+id/widget_next"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
         android:layout_gravity="top|end"
+        android:layout_margin="4dp"
         android:contentDescription="@string/widget_saved_word_next"
         android:gravity="center"
         android:text="@string/widget_saved_word_next_symbol"
         android:textColor="#99FFFFFF"
-        android:textSize="20sp" />
+        android:textSize="22sp" />
 </FrameLayout>

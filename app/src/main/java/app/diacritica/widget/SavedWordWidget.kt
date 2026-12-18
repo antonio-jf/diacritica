@@ -49,25 +49,19 @@ class SavedWordWidget : AppWidgetProvider() {
                 setTextViewText(R.id.widget_word, "No saved words yet")
                 setViewVisibility(R.id.widget_reading, View.GONE)
                 setTextViewText(R.id.widget_translation, "Tap ☆ on a word in Diacritica to see it here.")
+                setViewVisibility(R.id.widget_meaning, View.GONE)
             } else {
                 setTextViewText(R.id.widget_lang, w.lang.short)
                 setTextViewText(R.id.widget_word, w.title)
                 setViewVisibility(R.id.widget_reading, if (w.reading.isNullOrBlank()) View.GONE else View.VISIBLE)
                 setTextViewText(R.id.widget_reading, w.reading.orEmpty())
-                // One text: the translation in the phone's language, then (smaller, dimmer) the other languages,
-                // so everything fits the small fixed height some hosts give the widget.
-                val text = android.text.SpannableStringBuilder()
-                w.translation?.let { text.append(it) }
-                if (w.meaning.isNotBlank()) {
-                    val start = text.length
-                    text.append(if (text.isEmpty()) w.meaning else "   ${w.meaning}")
-                    if (start > 0) {
-                        text.setSpan(android.text.style.RelativeSizeSpan(0.8f), start, text.length, 0)
-                        text.setSpan(android.text.style.ForegroundColorSpan(0xA6FFFFFF.toInt()), start, text.length, 0)
-                    }
-                }
-                setViewVisibility(R.id.widget_translation, if (text.isEmpty()) View.GONE else View.VISIBLE)
-                setTextViewText(R.id.widget_translation, text)
+                // The translation in the phone's language; without one, the meanings take its place.
+                val main = w.translation ?: w.meaning.ifBlank { null }
+                val rest = if (w.translation != null) w.meaning.ifBlank { null } else null
+                setViewVisibility(R.id.widget_translation, if (main == null) View.GONE else View.VISIBLE)
+                setTextViewText(R.id.widget_translation, main.orEmpty())
+                setViewVisibility(R.id.widget_meaning, if (rest == null) View.GONE else View.VISIBLE)
+                setTextViewText(R.id.widget_meaning, rest.orEmpty())
             }
             setOnClickPendingIntent(R.id.widget_root, SavedWordGlance.openIntent(c, w, 30))
             val next = Intent(c, SavedWordWidget::class.java).setAction(ACTION_NEXT)

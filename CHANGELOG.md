@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Saved word widget: larger by default (full width, about three rows tall) and every line now grows or shrinks with the widget, so a big widget gets big text instead of empty space. The other languages are back on their own line.
 - Saved word widget: fits the small fixed size LockStar gives it. The word shrinks to fit instead of being cut off, ↻ moved to the corner, and the translation in the phone's language sits right under the pinyin, with the other languages after it in smaller text. If neither the dictionary nor an on-device model has a translation, Gemini translates the word once and the app keeps the result.
 - Mandarin: when a word's own pinyin doesn't decide, the common reading wins (骑 qí *to ride*, not jì, a Taiwan reading).
 - Saved word widget and lock-screen word: the translation **in your phone's language** now has its own line under the word (French phone → "FR l'autoroute"), even if that language is switched off in Diacritica. It changes when the phone's language changes; English is used when the phone's language isn't one of the six or is the word's own. The other languages follow in a smaller line.
