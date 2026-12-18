@@ -422,6 +422,21 @@ class DictionaryRepository(
             .map { r -> if (r.hsk != null) r else r.copy(hsk = zhLex.hsk(r.simplified)) }
     }
 
+    /**
+     * The everyday reading when the word's own pinyin doesn't decide: one with an HSK level first, then one
+     * whose meanings aren't only Taiwan readings or variants (骑 → qí "to ride", not jì "(Taiwan) saddle horse").
+     */
+    private fun commonReading(rows: List<ZhReading>): ZhReading? {
+        fun rare(r: ZhReading) = r.definitions.all { d ->
+            val t = d.trim().lowercase()
+            t.startsWith("(taiwan)") || t.startsWith("(tw)") || t.startsWith("variant of") || t.startsWith("old variant") || t.startsWith("archaic")
+        }
+        return rows.firstOrNull { it.hsk != null && !rare(it) }
+            ?: rows.firstOrNull { r -> !rare(r) && r.definitions.any { useful(it) } }
+            ?: rows.firstOrNull { r -> r.definitions.any { useful(it) } }
+            ?: rows.firstOrNull()
+    }
+
     private fun zhRows(db: SQLiteDatabase, word: String): List<ZhReading> =
         db.rawQuery(
             "SELECT simp, trad, pinyin, defs, measure, hsk FROM zh WHERE simp = ?1 OR trad = ?1 " +
@@ -479,8 +494,7 @@ class DictionaryRepository(
             val want = syllables?.getOrNull(i)
             val row = want?.let { w -> rows.firstOrNull { it.pinyin.equals(w, ignoreCase = true) } }
                 ?: want?.let { w -> rows.firstOrNull { TextNorm.normalize(it.pinyin) == TextNorm.normalize(w) } }
-                ?: rows.firstOrNull { r -> r.definitions.any { useful(it) } }
-                ?: rows.firstOrNull()
+                ?: commonReading(rows)
             HanziInfo(
                 char = ch,
                 traditional = row?.traditional?.takeIf { it != ch && it != row.simplified },
@@ -531,8 +545,7 @@ class DictionaryRepository(
             val want = syllables?.subList(a, b)?.joinToString(" ")
             val row = want?.let { w -> rows.firstOrNull { it.pinyin.equals(w, ignoreCase = true) } }
                 ?: want?.let { w -> rows.firstOrNull { TextNorm.normalize(it.pinyin) == TextNorm.normalize(w) } }
-                ?: rows.firstOrNull { r -> r.definitions.any { useful(it) } }
-                ?: rows.firstOrNull()
+                ?: commonReading(rows)
             PartInfo(
                 word = piece,
                 traditional = row?.traditional?.takeIf { it != piece && it != row.simplified },

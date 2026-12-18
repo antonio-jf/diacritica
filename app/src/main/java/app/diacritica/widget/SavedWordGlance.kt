@@ -102,10 +102,17 @@ object SavedWordGlance {
         // definition for an English phone, else the phone's own translator if its models are already downloaded.
         val translated = fromDictionary ?: target?.let { t ->
             hw?.gloss?.takeIf { t == Lang.EN && lang == Lang.ZH && it.isNotBlank() }?.split(';')?.take(2)?.joinToString(";")?.trim()
+                ?: cachedTranslation(c, pick.lang, pick.word, t)
                 ?: runCatching {
                     val have = container.translator.downloaded() + Lang.EN
                     if (lang in have && t in have) container.translator.translate(pick.word, lang, t).trim().takeIf { it.isNotBlank() && it != pick.word } else null
-                }.getOrNull()
+                }.getOrNull()?.also { cacheTranslation(c, pick.lang, pick.word, t, it) }
+                // Last resort: Gemini, once per word and language (kept), if there's a key and a connection.
+                ?: runCatching {
+                    if (s.geminiKey.isBlank() || !container.online.isOnline()) null
+                    else container.gemini.translate(s.geminiKey, s.geminiModel, lang, pick.word, listOf(t))[t]
+                        ?.trim()?.trimEnd('.')?.takeIf { it.isNotBlank() && it != pick.word }
+                }.getOrNull()?.also { cacheTranslation(c, pick.lang, pick.word, t, it) }
         }
         val translation = if (translated != null && target != null) "${target.short}  $translated" else null
         val others = r?.results.orEmpty().filter { it.lang != lang && (translation == null || it.lang != target) && it.lang in s.activeLanguages }
@@ -130,6 +137,13 @@ object SavedWordGlance {
         // A saved note that is only the Vocabulary topic ("Computers and the Internet") isn't a meaning.
         if (meaning.isEmpty() && translation == null) meaning = pick.note.orEmpty()
         return GlanceWord(lang, pick.word, title, reading, translation, meaning)
+    }
+
+    private fun cachedTranslation(c: Context, lang: String, word: String, to: Lang): String? =
+        c.getSharedPreferences("$PREFS-translations", Context.MODE_PRIVATE).getString("$lang:$word>${to.code}", null)
+
+    private fun cacheTranslation(c: Context, lang: String, word: String, to: Lang, text: String) {
+        c.getSharedPreferences("$PREFS-translations", Context.MODE_PRIVATE).edit().putString("$lang:$word>${to.code}", text).apply()
     }
 
     /** Opens the word sheet over whatever is on screen (the same one as "Look up" from other apps). */
