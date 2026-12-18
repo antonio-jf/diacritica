@@ -76,9 +76,10 @@ class ReviewViewModel(private val c: AppContainer) : ViewModel() {
                 showNext()
             }
             runCatching { sync(s) }
-            val current = _state.value.item?.card?.id
-            val queued = queue.mapTo(mutableSetOf()) { it.id }
-            val extra = c.review.queue(s.newCardsPerDay).filter { it.id != current && it.id !in queued && it.id !in shown }
+            val current = _state.value.item?.card
+            // One card per word: skip words already in this session.
+            val words = (queue + listOfNotNull(current)).mapTo(mutableSetOf()) { it.lang to it.word }
+            val extra = c.review.queue(s.newCardsPerDay).filter { it.id !in shown && (it.lang to it.word) !in words }
             if (extra.isEmpty()) return@launch
             queue.addAll(extra)
             if (_state.value.item == null) showNext()
@@ -228,8 +229,13 @@ class ReviewViewModel(private val c: AppContainer) : ViewModel() {
         val item = _state.value.item ?: return
         viewModelScope.launch {
             val updated = c.review.rate(item.card, r)
-            // Learning steps come back within this session.
-            if (updated.due - System.currentTimeMillis() <= 15 * 60_000L) queue.addLast(updated)
+            // Learning steps come back within this session, about when they're due (≈4 cards a minute),
+            // with a few other cards in between, instead of right away at the end of a short queue.
+            val wait = updated.due - System.currentTimeMillis()
+            if (wait <= 15 * 60_000L) {
+                val at = (wait / 15_000L).toInt().coerceIn(3, Int.MAX_VALUE).coerceAtMost(queue.size)
+                queue.add(at, updated)
+            }
             _state.update { it.copy(doneThisSession = it.doneThisSession + 1) }
             showNext()
         }

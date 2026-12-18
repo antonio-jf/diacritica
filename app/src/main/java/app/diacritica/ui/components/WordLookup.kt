@@ -180,7 +180,9 @@ fun WordLookupSheet(
     val word = w ?: return
     ModalBottomSheet(
         onDismissRequest = lookup::dismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false),
+        // No half-open stop: with one, Material's sheet drops back to half height whenever its content
+        // grows or shrinks (opening Stroke order, switching characters). It opens at the content's height.
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = Diacritica.colors.ground,
     ) {
         val lang = word.lang ?: Lang.EN
