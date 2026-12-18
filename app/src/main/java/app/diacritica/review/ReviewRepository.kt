@@ -100,10 +100,60 @@ class ReviewRepository(
         set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
     }.timeInMillis
 
-    /** Due cards, plus new ones up to today's remaining allowance. */
+    /**
+     * Today's session: due cards, then new ones up to today's remaining allowance, with **one card per word
+     * a day**. Learning cards always come back; a due review card waits until tomorrow if another card of
+     * its word was already reviewed today (or is in this session). New cards take turns between words
+     * you haven't met yet (their first card, usually Meaning) and the next card type of words whose cards
+     * have all left learning, so the allowance spreads across many words instead of one word's 5–7 cards.
+     */
     suspend fun queue(newPerDay: Int): List<Card> {
-        val introduced = cards.newIntroducedSince(startOfToday())
-        return cards.dueNow(System.currentTimeMillis(), (newPerDay - introduced).coerceAtLeast(0))
+        val today = startOfToday()
+        val allowance = (newPerDay - cards.newIntroducedSince(today)).coerceAtLeast(0)
+        val status = cards.wordStatus(today).associateBy { it.lang to it.word }
+        val picked = mutableSetOf<Pair<String, String>>()
+        val due = mutableListOf<Card>()
+        for (c in cards.dueStarted(System.currentTimeMillis())) {
+            val key = c.lang to c.word
+            val learning = c.state == 1 || c.state == 3
+            if (!learning && (key in picked || status[key]?.touchedToday == 1)) continue
+            picked += key
+            due += c
+        }
+        if (allowance == 0) return spreadWords(due)
+        val unseen = mutableListOf<Card>()
+        val next = mutableListOf<Card>()
+        val considered = mutableSetOf<Pair<String, String>>()
+        for (c in cards.newCards()) {
+            val key = c.lang to c.word
+            if (key in picked || !considered.add(key)) continue
+            val st = status[key]
+            when {
+                st == null || st.started == 0 -> unseen += c
+                st.learning == 0 && st.touchedToday == 0 -> next += c
+            }
+            if (unseen.size >= allowance && next.size >= allowance) break
+        }
+        val fresh = mutableListOf<Card>()
+        var i = 0
+        while (fresh.size < allowance && (i < unseen.size || i < next.size)) {
+            unseen.getOrNull(i)?.let { if (fresh.size < allowance) fresh += it }
+            next.getOrNull(i)?.let { if (fresh.size < allowance) fresh += it }
+            i++
+        }
+        return spreadWords(due + fresh)
+    }
+
+    /** Moves a card that follows another card of the same word further down, where it can. */
+    private fun spreadWords(list: List<Card>): List<Card> {
+        val out = list.toMutableList()
+        for (i in 1 until out.size) {
+            if (out[i].lang == out[i - 1].lang && out[i].word == out[i - 1].word) {
+                val j = (i + 1 until out.size).firstOrNull { out[it].lang != out[i - 1].lang || out[it].word != out[i - 1].word } ?: continue
+                out.add(i, out.removeAt(j))
+            }
+        }
+        return out
     }
 
     suspend fun load(card: Card, active: List<Lang>, script: ScriptPreference): ReviewItem {

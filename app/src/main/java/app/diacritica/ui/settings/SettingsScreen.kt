@@ -207,7 +207,7 @@ fun SettingsScreen(
         if (section("review", "Review and speech", reviewSummary, open, toggle, query)) {
             item {
                 Setting("New cards per day", "${s.newCardsPerDay}") {
-                    Slider(value = s.newCardsPerDay.toFloat(), onValueChange = { vm.setNewCardsPerDay(it.toInt()) }, valueRange = 5f..50f, steps = 8)
+                    Slider(value = s.newCardsPerDay.toFloat(), onValueChange = { vm.setNewCardsPerDay(it.toInt()) }, valueRange = 5f..100f, steps = 18)
                 }
             }
             item { SwitchRow("Cards from lookups", "Not only starred words", s.reviewFromHistory, vm::setReviewFromHistory) }
