@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Saved word widget and lock-screen word: the translation **in your phone's language** now has its own line under the word (French phone → "FR l'autoroute"), even if that language is switched off in Diacritica. It changes when the phone's language changes; English is used when the phone's language isn't one of the six or is the word's own. The other languages follow in a smaller line.
 - Saved word widget: bigger by default (LockStar on Samsung shows widgets at their minimum size), larger text, pinyin on its own line, and spacing that LockStar no longer strips. Mandarin phrases that aren't a dictionary entry (数字的) get pinyin and meanings from their words or characters.
 - **Saved word widget:** one of your saved words with its pinyin (Mandarin) and its meaning in your other languages, a new one every 15 minutes; ↻ shows another, tapping the word opens it. For the home screen, and the lock screen on phones that allow app widgets there.
 - **Saved word on the lock screen** (Settings › Review and speech, off by default): the same word as a silent notification, so it's on the lock screen when you turn the phone on; a new one every 15 minutes. Tap it to open the word.

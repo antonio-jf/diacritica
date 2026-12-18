@@ -23,7 +23,8 @@ class SavedWordWidget : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        if (intent.action == ACTION_NEXT) refreshAsync(context)
+        // A new phone language (Langflip, Settings): show the translation in it right away.
+        if (intent.action == ACTION_NEXT || intent.action == Intent.ACTION_LOCALE_CHANGED) refreshAsync(context)
     }
 
     private fun refreshAsync(context: Context) {
@@ -47,12 +48,16 @@ class SavedWordWidget : AppWidgetProvider() {
                 setTextViewText(R.id.widget_lang, "")
                 setTextViewText(R.id.widget_word, "No saved words yet")
                 setViewVisibility(R.id.widget_reading, View.GONE)
+                setViewVisibility(R.id.widget_translation, View.GONE)
                 setTextViewText(R.id.widget_meaning, "Tap ☆ on a word in Diacritica to see it here.")
             } else {
                 setTextViewText(R.id.widget_lang, w.lang.short)
                 setTextViewText(R.id.widget_word, w.title)
                 setViewVisibility(R.id.widget_reading, if (w.reading.isNullOrBlank()) View.GONE else View.VISIBLE)
                 setTextViewText(R.id.widget_reading, w.reading.orEmpty())
+                setViewVisibility(R.id.widget_translation, if (w.translation == null) View.GONE else View.VISIBLE)
+                setTextViewText(R.id.widget_translation, w.translation.orEmpty())
+                setViewVisibility(R.id.widget_meaning, if (w.meaning.isBlank()) View.GONE else View.VISIBLE)
                 setTextViewText(R.id.widget_meaning, w.meaning)
             }
             setOnClickPendingIntent(R.id.widget_root, SavedWordGlance.openIntent(c, w, 30))

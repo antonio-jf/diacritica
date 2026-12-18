@@ -26,7 +26,12 @@ import kotlinx.coroutines.flow.first
 import java.util.concurrent.TimeUnit
 
 /** One saved word, ready to show on the widget or the lock-screen notification. */
-data class GlanceWord(val lang: Lang, val word: String, val title: String, val reading: String?, val meaning: String)
+data class GlanceWord(
+    val lang: Lang, val word: String, val title: String, val reading: String?,
+    /** The word in the phone's language ("FR l'autoroute"), when that is one of the app's languages. */
+    val translation: String?,
+    val meaning: String,
+)
 
 /**
  * A saved word to glance at: on the home-screen widget and, if switched on, as a silent notification on the
@@ -82,13 +87,20 @@ object SavedWordGlance {
         prefs(c).edit().putString("last", "${pick.lang}:${pick.word}").apply()
         val lang = Lang.fromCode(pick.lang) ?: Lang.EN
         val s = container.settings.settings.first()
-        val r = runCatching { container.dictionary.lookup(pick.word, lang, s.activeLanguages, s.script) }.getOrNull()
+        // The phone's language (it may change every day, e.g. with Langflip) gets its own line under the word.
+        val phone = Lang.fromCode(c.resources.configuration.locales[0].language)
+        val target = phone?.takeIf { it != lang } ?: Lang.EN.takeIf { it != lang }
+        val langs = (s.activeLanguages + listOfNotNull(target)).distinct()
+        val r = runCatching { container.dictionary.lookup(pick.word, lang, langs, s.script) }.getOrNull()
         val hw = r?.headword
         val title = hw?.article?.let { a -> if (a.endsWith("'")) a + (hw.word) else "$a ${hw.word}" } ?: hw?.word ?: pick.word
         // The meaning in your other languages, English first: "EN highway · IT superstrada · DE die Autobahn".
-        val others = r?.results.orEmpty().filter { it.lang != lang }
+        fun shown(w: app.diacritica.data.WordInfo) = w.article?.let { a -> if (a.endsWith("'")) a + w.word else "$a ${w.word}" } ?: w.word
+        val translation = target?.let { t -> r?.results.orEmpty().firstOrNull { it.lang == t }?.words?.take(2)?.joinToString(", ") { shown(it) } }
+            ?.takeIf { it.isNotBlank() }?.let { "${target.short}  $it" }
+        val others = r?.results.orEmpty().filter { it.lang != lang && (translation == null || it.lang != target) && it.lang in s.activeLanguages }
             .sortedBy { if (it.lang == Lang.EN) 0 else 1 }
-            .mapNotNull { lr -> lr.words.firstOrNull()?.let { w -> "${lr.lang.short} " + (w.article?.let { a -> if (a.endsWith("'")) a + w.word else "$a ${w.word}" } ?: w.word) } }
+            .mapNotNull { lr -> lr.words.firstOrNull()?.let { w -> "${lr.lang.short} " + shown(w) } }
             .take(3)
         var reading = hw?.pinyin
         var meaning = others.joinToString("  ·  ")
@@ -106,8 +118,8 @@ object SavedWordGlance {
             }
         }
         // A saved note that is only the Vocabulary topic ("Computers and the Internet") isn't a meaning.
-        if (meaning.isEmpty()) meaning = pick.note.orEmpty()
-        return GlanceWord(lang, pick.word, title, reading, meaning)
+        if (meaning.isEmpty() && translation == null) meaning = pick.note.orEmpty()
+        return GlanceWord(lang, pick.word, title, reading, translation, meaning)
     }
 
     /** Opens the word sheet over whatever is on screen (the same one as "Look up" from other apps). */
@@ -141,8 +153,8 @@ object SavedWordGlance {
         val n = NotificationCompat.Builder(c, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
-            .setContentText(w.meaning)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(w.meaning))
+            .setContentText(w.translation ?: w.meaning)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(listOfNotNull(w.translation, w.meaning.ifBlank { null }).joinToString("\n")))
             .setContentIntent(openIntent(c, w, 31))
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)

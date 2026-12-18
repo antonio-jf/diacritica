@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Saved word widget. Some hosts (Good Lock's LockStar) drop the root view's padding, so the spacing
-     lives on the inner layout. Word on top, pinyin under it (Mandarin), meaning in up to 3 lines. -->
+     lives on the inner layout. Word on top, pinyin under it (Mandarin), the word in the phone's language, then the other languages. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
@@ -57,14 +57,24 @@
                 android:textSize="18sp" />
 
             <TextView
+                android:id="@+id/widget_translation"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="#FFFFFFFF"
+                android:textSize="20sp" />
+
+            <TextView
                 android:id="@+id/widget_meaning"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:ellipsize="end"
-                android:maxLines="3"
-                android:textColor="#D9FFFFFF"
-                android:textSize="16sp" />
+                android:maxLines="2"
+                android:textColor="#B3FFFFFF"
+                android:textSize="14sp" />
         </LinearLayout>
 
         <TextView
