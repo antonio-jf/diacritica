@@ -68,10 +68,10 @@ class StoryRepository(private val db: UserDatabase, private val gemini: GeminiCl
     }
 
     /** Writes a new story with Gemini (all six languages, aligned) and stores it. Returns its id. */
-    suspend fun generate(apiKey: String, model: String, topic: String, levelEu: String, hsk: Int): Long {
+    suspend fun generate(apiKey: String, model: String, topic: String, levelEu: String, hsk: Int, mustUse: List<Pair<Lang, String>> = emptyList()): Long {
         val langs = Lang.entries.toList()
-        val draft = gemini.generateStory(apiKey, model, topic, levelEu, hsk, langs)
-        return store(draft.titles, draft.sentences, "$levelEu · HSK $hsk", topic, "gemini")
+        val draft = gemini.generateStory(apiKey, model, topic, levelEu, hsk, langs, mustUse = mustUse)
+        return store(draft.titles, draft.sentences, "$levelEu · HSK $hsk", topic, if (mustUse.isEmpty()) "gemini" else "gemini:saved")
     }
 }
 

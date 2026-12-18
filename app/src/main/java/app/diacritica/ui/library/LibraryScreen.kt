@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import app.diacritica.ui.components.Text
@@ -43,7 +45,9 @@ import java.util.Date
 /** Saved words and search history. Decks, Anki/CSV export and the story shelf come in later versions. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun LibraryScreen(vm: DictionaryViewModel, onOpenArchive: () -> Unit, onOpen: (String, Lang?) -> Unit) {
+fun LibraryScreen(
+    vm: DictionaryViewModel, onOpenArchive: () -> Unit, onOpenStory: (Long) -> Unit = {}, onOpen: (String, Lang?) -> Unit,
+) {
     // Tapping a saved word or a past search shows its meaning in the word sheet, over the list,
     // instead of leaving Library; "Open in Dictionary" in the sheet still goes to the full entry.
     val application = androidx.compose.ui.platform.LocalContext.current.applicationContext as app.diacritica.DiacriticaApp
@@ -61,7 +65,22 @@ fun LibraryScreen(vm: DictionaryViewModel, onOpenArchive: () -> Unit, onOpen: (S
     val filter = SavedFilter(query, langFilter, sourceFilter, timeFilter, sort)
     val setFilter: (SavedFilter) -> Unit = { f -> query = f.query; langFilter = f.lang; sourceFilter = f.source; timeFilter = f.time; sort = f.sort }
     var showFilters by rememberSaveable { mutableStateOf(false) }
-    val saved = filter.apply(allSaved)
+    val filtered = filter.apply(allSaved)
+    // Themes (Food, Travel…) sorted by Gemini; a chip row filters by one.
+    val themes by vm.wordThemes.collectAsStateWithLifecycle()
+    val theming by vm.theming.collectAsStateWithLifecycle()
+    val writing by vm.storyWriting.collectAsStateWithLifecycle()
+    val storyReady by vm.storyReady.collectAsStateWithLifecycle()
+    val savedMessage by vm.savedMessage.collectAsStateWithLifecycle()
+    var themeFilter by rememberSaveable { mutableStateOf<String?>(null) }
+    val themeOf: (app.diacritica.data.user.SavedWord) -> String? = { themes["${it.lang}:${it.word}"] }
+    val saved = themeFilter?.let { t -> filtered.filter { themeOf(it) == t } } ?: filtered
+    // Words saved since the last sort get a theme too (quietly; only once themes are in use).
+    val unthemed = allSaved.count { themeOf(it) == null }
+    androidx.compose.runtime.LaunchedEffect(tab, unthemed, themes.isNotEmpty()) {
+        if (tab == 0 && themes.isNotEmpty() && unthemed > 0) vm.sortThemes(quiet = true)
+    }
+    androidx.compose.runtime.LaunchedEffect(storyReady) { storyReady?.let { vm.storyOpened(); onOpenStory(it) } }
     if (showFilters) SavedFilterSheet(allSaved, filter, setFilter, onDismiss = { showFilters = false })
     // Day and month in the phone's own order and words ("20 Nov", "11月20日", "20. Nov.").
     val shortDate = java.util.Locale.getDefault().let { loc ->
@@ -86,19 +105,35 @@ fun LibraryScreen(vm: DictionaryViewModel, onOpenArchive: () -> Unit, onOpen: (S
             if (allSaved.isNotEmpty()) item {
                 Column(Modifier.padding(horizontal = Diacritica.spacing.screen, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SavedSearchBar(filter, onQuery = { query = it }, onOpenFilters = { showFilters = true })
+                    SavedTools(
+                        shown = saved.size, themesInUse = themes.isNotEmpty(), theming = theming, writing = writing, message = savedMessage,
+                        onStory = { vm.makeStory(saved, themeFilter) }, onSortThemes = { vm.sortThemes() }, onDismissMessage = vm::clearSavedMessage,
+                    )
+                    if (themes.isNotEmpty()) {
+                        val counts = filtered.mapNotNull(themeOf).groupingBy { it }.eachCount()
+                            .entries.sortedWith(compareBy<Map.Entry<String, Int>> { it.key == "Other" }.thenByDescending { it.value })
+                        Row(
+                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            PolyChip("All themes", themeFilter == null, { themeFilter = null })
+                            counts.forEach { (t, n) -> PolyChip(t, themeFilter == t, { themeFilter = if (themeFilter == t) null else t }, count = n) }
+                            if (theming) Text("Sorting new words…", style = captionStyle())
+                        }
+                    }
                     // What's narrowing the list, in one quiet line, with a way to clear it.
                     val active = listOfNotNull(
-                        langFilter?.let { Lang.fromCode(it)?.short ?: it }, sourceFilter,
+                        langFilter?.let { Lang.fromCode(it)?.short ?: it }, themeFilter, sourceFilter,
                         timeFilter.takeIf { it != SavedWhen.ANY }?.label, sort.takeIf { it != SavedSort.NEWEST }?.label,
                     )
-                    if (active.isNotEmpty() || query.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (active.isNotEmpty() || query.isNotBlank() || themeFilter != null) Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             "${saved.size} of ${allSaved.size}" + if (active.isNotEmpty()) " · " + active.joinToString(" · ") else "",
                             style = captionStyle(), modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                             "Clear", style = captionStyle(Diacritica.colors.accent),
-                            modifier = Modifier.clickable(role = Role.Button) { setFilter(SavedFilter()) }.padding(horizontal = 6.dp, vertical = 6.dp),
+                            modifier = Modifier.clickable(role = Role.Button) { setFilter(SavedFilter()); themeFilter = null }.padding(horizontal = 6.dp, vertical = 6.dp),
                         )
                     }
                 }
@@ -162,3 +197,39 @@ fun LibraryScreen(vm: DictionaryViewModel, onOpenArchive: () -> Unit, onOpen: (S
 
 /** Where a saved word came from (stored in its deck); words saved before this existed show as "Earlier". */
 internal fun sourceLabel(deck: String): String = if (deck == "Saved" || deck.isBlank()) "Earlier" else deck
+
+/**
+ * Things to do with the saved words: write a Reader story that uses them, and sort them into themes.
+ * The story takes up to 20 of the words [shown], so a language or theme filter chooses what it's about.
+ */
+@Composable
+private fun SavedTools(
+    shown: Int, themesInUse: Boolean, theming: Boolean, writing: Boolean, message: String?,
+    onStory: () -> Unit, onSortThemes: () -> Unit, onDismissMessage: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            app.diacritica.ui.components.PolyButton(
+                if (writing) "Writing a story…" else "Make a story", onStory,
+                modifier = Modifier.weight(1f), primary = false, enabled = !writing && shown > 0,
+            )
+            if (!themesInUse) app.diacritica.ui.components.PolyButton(
+                if (theming) "Sorting…" else "Sort into themes", onSortThemes,
+                modifier = Modifier.weight(1f), primary = false, enabled = !theming,
+            )
+        }
+        Text(
+            when {
+                writing -> "Gemini is writing a short story with your words. It opens in the Reader when it's ready."
+                else -> "A Reader story with up to 20 of the ${if (shown == 1) "word" else "$shown words"} shown. Filter by language or theme to choose."
+            },
+            style = captionStyle(),
+        )
+        message?.let {
+            Text(
+                it, style = captionStyle(Diacritica.colors.error),
+                modifier = Modifier.clickable(role = Role.Button, onClick = onDismissMessage),
+            )
+        }
+    }
+}

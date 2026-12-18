@@ -219,6 +219,80 @@ class DictionaryViewModel(private val c: AppContainer) : ViewModel() {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
     val missingVoice = c.speaker.missingVoice
 
+    // ------------------------------------------------ Saved words: themes and "Make a story"
+
+    /** Theme per saved word ("lang:word" → "Food"), sorted by Gemini. */
+    val wordThemes: StateFlow<Map<String, String>> = c.settings.wordThemes
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
+    private val _theming = MutableStateFlow(false)
+    val theming: StateFlow<Boolean> = _theming.asStateFlow()
+    private val _savedMessage = MutableStateFlow<String?>(null)
+    /** A short note under the Saved tools (errors, "needs a key"). */
+    val savedMessage: StateFlow<String?> = _savedMessage.asStateFlow()
+    fun clearSavedMessage() { _savedMessage.value = null }
+
+    /**
+     * Sorts saved words that have no theme yet, in batches of 150. [quiet]: the automatic top-up when
+     * Library opens, which says nothing when there's no key or connection.
+     */
+    fun sortThemes(quiet: Boolean = false) {
+        if (_theming.value) return
+        viewModelScope.launch {
+            val s = c.settings.settings.first()
+            if (s.geminiKey.isBlank()) { if (!quiet) _savedMessage.value = "Sorting into themes needs a Gemini API key (Settings › Rehearse)."; return@launch }
+            if (!c.online.isOnline()) { if (!quiet) _savedMessage.value = "You're offline. Sorting into themes needs the internet."; return@launch }
+            val done = c.settings.wordThemes.first()
+            val todo = c.userDb.saved().allNow().filter { "${it.lang}:${it.word}" !in done }
+            if (todo.isEmpty()) return@launch
+            _theming.value = true
+            _savedMessage.value = null
+            try {
+                for (batch in todo.chunked(150)) {
+                    val existing = c.settings.wordThemes.first().values.groupingBy { it }.eachCount()
+                        .entries.sortedByDescending { it.value }.map { it.key }
+                    val lines = batch.map { w -> "${Lang.fromCode(w.lang)?.englishName ?: w.lang}: ${w.word}" + (w.note?.takeIf { it.length < 60 }?.let { " ($it)" } ?: "") }
+                    val out = c.gemini.themeWords(s.geminiKey, s.geminiModel, lines, existing)
+                    c.settings.putWordThemes(out.mapKeys { (i, _) -> "${batch[i].lang}:${batch[i].word}" })
+                }
+            } catch (e: Exception) {
+                if (!quiet) _savedMessage.value = e.message ?: "Gemini couldn't sort the words."
+            } finally {
+                _theming.value = false
+            }
+        }
+    }
+
+    private val _storyWriting = MutableStateFlow(false)
+    val storyWriting: StateFlow<Boolean> = _storyWriting.asStateFlow()
+    private val _storyReady = MutableStateFlow<Long?>(null)
+    /** Id of a story just written from saved words; Library opens it in the Reader. */
+    val storyReady: StateFlow<Long?> = _storyReady.asStateFlow()
+    fun storyOpened() { _storyReady.value = null }
+
+    /**
+     * Writes a Reader story (all six languages) that uses up to 20 of [words], picked at random, so you
+     * see them in context. [about] is the theme being shown, if any, used as the story's topic.
+     */
+    fun makeStory(words: List<SavedWord>, about: String?) {
+        if (_storyWriting.value || words.isEmpty()) return
+        viewModelScope.launch {
+            val s = c.settings.settings.first()
+            if (s.geminiKey.isBlank()) { _savedMessage.value = "Writing a story needs a Gemini API key (Settings › Rehearse)."; return@launch }
+            if (!c.online.isOnline()) { _savedMessage.value = "You're offline. Writing a story needs the internet."; return@launch }
+            val pick = words.shuffled().take(20).mapNotNull { w -> Lang.fromCode(w.lang)?.let { it to w.word } }
+            _storyWriting.value = true
+            _savedMessage.value = null
+            try {
+                val topic = about?.let { "$it, built around the learner's saved words" } ?: "an everyday story built around the learner's saved words"
+                _storyReady.value = c.stories.generate(s.geminiKey, s.geminiModel, topic, s.storyLevel, s.storyHsk, mustUse = pick)
+            } catch (e: Exception) {
+                _savedMessage.value = e.message ?: "The story could not be written."
+            } finally {
+                _storyWriting.value = false
+            }
+        }
+    }
+
     /** Searches made offline that weren't in the offline dictionary ("lang:word"), downloaded once online. */
     val pendingWords: StateFlow<Set<String>> = c.settings.pendingWords
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
