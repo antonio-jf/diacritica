@@ -73,7 +73,7 @@ class UpdateReceiver : BroadcastReceiver() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val n = NotificationCompat.Builder(context, CHANNEL)
-            .setSmallIcon(R.drawable.ic_notification_update)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("Diacritica updated")
             .setContentText("Version ${BuildConfig.VERSION_NAME} is installed. Tap to open.")
             .setContentIntent(open)

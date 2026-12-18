@@ -62,7 +62,7 @@ class ReadAloudService : Service() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         return NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_notification_read)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(st?.title ?: "Reading aloud")
             .setContentText(st?.let { "Sentence ${it.index + 1} of ${it.total}" } ?: "Starting…")
             .setContentIntent(open)

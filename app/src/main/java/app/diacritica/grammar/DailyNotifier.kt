@@ -62,7 +62,7 @@ object DailyNotifier {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val n = NotificationCompat.Builder(context, CHANNEL)
-            .setSmallIcon(R.drawable.ic_notification_lesson)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("Lesson of the day · ${topic.lang.nativeName}")
             .setContentText(topic.title)
             .setStyle(NotificationCompat.BigTextStyle().bigText("${topic.title}\n${topic.pattern}"))

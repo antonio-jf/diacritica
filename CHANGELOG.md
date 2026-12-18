@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New notification icon: a small **á** (an "a" with an acute accent) for every Diacritica notification (lesson of the day, read aloud, updates), in place of the three separate icons.
 - Fix: the word sheet (Library, Reader, Review, Books, other apps) dropped back to half height when you opened Stroke order or tapped another character in it. The sheet now opens at the height of its content and stays put.
 - Review: **one card per word a day.** You no longer get the same word several times in a row as Meaning, Recall, Listening and so on. New cards take turns between words you haven't met yet (their Meaning card first) and the next card type of words you've already learned, so 20 new cards a day now means about 20 different words. A word's next card type comes once its earlier cards are out of learning. Cards you rate Again, Hard or Good come back with other cards in between, about when they're due, not right after. New cards per day now goes up to 100.
 - Mandarin: longer words and phrases show the **words** they're made of above the Characters list, with pinyin and meaning (高速公路 → 高速 gāosù *high speed* · 公路 gōnglù *highway*; 中华人民共和国 → 中华 · 人民 · 共和国). Tap one to look it up. In the Dictionary, the full entry and the word sheet.
