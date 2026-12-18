@@ -54,22 +54,21 @@ class ReviewRepository(
      * kinds that were turned off. Words in English get none (like Recall). New cards follow the daily limit.
      */
     suspend fun syncSentenceKinds(enabled: Set<CardKind>) {
-        for (k in listOf(CardKind.TRANSLATE, CardKind.USE)) if (k !in enabled) cards.deleteKind(k.name)
+        for (k in listOf(CardKind.TRANSLATE, CardKind.USE)) if (k !in enabled && cards.hasKind(k.name)) cards.deleteKind(k.name)
         if (enabled.isEmpty()) return
         val now = System.currentTimeMillis()
         var n = 0
-        for (s in db.saved().allNow()) {
-            if (s.lang == Lang.EN.code) continue
-            val have = cards.kindsFor(s.lang, s.word).toSet()
-            for (k in enabled) if (k.name !in have) cards.insert(Card(lang = s.lang, word = s.word, kind = k.name, createdAt = now + n++))
+        val missing = enabled.flatMap { k ->
+            cards.savedMissingKind(k.name, Lang.EN.code).map { s -> Card(lang = s.lang, word = s.word, kind = k.name, createdAt = now + n++) }
         }
+        if (missing.isNotEmpty()) cards.insertAll(missing)
     }
 
     /** Creates cards for saved words that have none yet (words saved before Review existed). */
     suspend fun syncSavedWords(active: List<Lang>, script: ScriptPreference) {
-        for (s in db.saved().allNow()) {
+        for (s in cards.savedWithoutCards()) {
             val lang = Lang.fromCode(s.lang) ?: continue
-            if (cards.kindsFor(s.lang, s.word).isEmpty()) ensureCards(lang, s.word, active, script)
+            ensureCards(lang, s.word, active, script)
         }
     }
 
@@ -79,9 +78,10 @@ class ReviewRepository(
      * Returns the timestamp of the newest history item processed.
      */
     suspend fun syncHistory(since: Long, active: List<Lang>, script: ScriptPreference): Long {
-        var newest = since
-        for (h in db.history().since(since)) {
-            newest = maxOf(newest, h.at)
+        val items = db.history().since(since)
+        val newest = items.maxOfOrNull { it.at }?.let { maxOf(it, since) } ?: since
+        // The same search repeated (or retyped) needs only one dictionary lookup.
+        for (h in items.distinctBy { it.lang to it.query.trim().lowercase() }) {
             val lang = Lang.fromCode(h.lang) ?: continue
             val r = runCatching { dictionary.lookup(h.query, lang, active, script) }.getOrNull() ?: continue
             if (r.concepts.isEmpty()) continue
