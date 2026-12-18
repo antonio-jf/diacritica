@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Review: **one card per word a day.** You no longer get the same word several times in a row as Meaning, Recall, Listening and so on. New cards take turns between words you haven't met yet (their Meaning card first) and the next card type of words you've already learned, so 20 new cards a day now means about 20 different words. A word's next card type comes once its earlier cards are out of learning. Cards you rate Again, Hard or Good come back with other cards in between, about when they're due, not right after. New cards per day now goes up to 100.
 - Fix (Review): opening Review was slow, and got slower the more words you'd saved. Your due cards now show right away. Cards for newly saved and looked-up words are made in the background and added to the session when they're ready, and that check now takes a single database query instead of one per saved word. Leaving the tab and coming back mid-session keeps your place.
 - Books: bookmarks show in the text: a small ribbon in the right margin and a faint line across the page where each one is.
 - Fix (Books): closing a book and opening it again went back to the last place you had jumped to (often a bookmark) instead of where you were reading. The position is also saved right away when you leave the book.

@@ -75,6 +75,9 @@ data class Card(
 /** How well you know a word: [known] = 1 when one of its cards is mature (review state, stability ≥ 21 days). */
 data class WordKnowledge(val lang: String, val word: String, val known: Int)
 
+/** Review state of all of a word's cards together (see [CardDao.wordStatus]). */
+data class WordStatus(val lang: String, val word: String, val started: Int, val learning: Int, val touchedToday: Int)
+
 @Entity(tableName = "review_log", indices = [Index(value = ["at"])])
 data class ReviewLog(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -248,13 +251,20 @@ interface SavedWordDao {
 
 @Dao
 interface CardDao {
-    /** Review cards due now, oldest first, then up to [newLimit] new cards. */
+    /** Learning and review cards due now, oldest first. */
+    @Query("SELECT * FROM card WHERE state != 0 AND due <= :now ORDER BY due LIMIT 5000")
+    suspend fun dueStarted(now: Long): List<Card>
+
+    /** Every new card, in the order it was made (a word's kinds are made in teaching order). */
+    @Query("SELECT * FROM card WHERE state = 0 ORDER BY createdAt LIMIT 50000")
+    suspend fun newCards(): List<Card>
+
+    /** Per word: has any card been studied, is one still in learning, was one reviewed since [today]. */
     @Query(
-        "SELECT * FROM card WHERE (state != 0 AND due <= :now) " +
-            "OR id IN (SELECT id FROM card WHERE state = 0 ORDER BY createdAt LIMIT :newLimit) " +
-            "ORDER BY state = 0, due LIMIT 200",
+        "SELECT lang, word, MAX(state != 0) AS started, MAX(state IN (1, 3)) AS learning, " +
+            "MAX(COALESCE(lastReview, 0) >= :today) AS touchedToday FROM card GROUP BY lang, word",
     )
-    suspend fun dueNow(now: Long, newLimit: Int): List<Card>
+    suspend fun wordStatus(today: Long): List<WordStatus>
 
     @Query("SELECT COUNT(*) FROM card WHERE state != 0 AND due <= :now")
     fun dueCount(now: Long): Flow<Int>
