@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Saved word widget:** one of your saved words with its pinyin (Mandarin) and its meaning in your other languages, a new one every 15 minutes; ↻ shows another, tapping the word opens it. For the home screen, and the lock screen on phones that allow app widgets there.
+- **Saved word on the lock screen** (Settings › Review and speech, off by default): the same word as a silent notification, so it's on the lock screen when you turn the phone on; a new one every 15 minutes. Tap it to open the word.
 - Library › Saved: **Make a story** has Gemini write a short Reader story, in all six languages, that uses up to 20 of the saved words on screen, so you meet them in context. Filter by language or theme first to choose what it's about. The story opens in the Reader and stays on your shelf.
 - Library › Saved: **Sort into themes** groups your saved words into broad themes (Food, Travel, Feelings…) with Gemini. A chip row then filters the list by theme, and words you save later are sorted automatically when you open Library. Themes are kept in your settings, so backups include them.
 - New notification icon: a small **á** (an "a" with an acute accent) for every Diacritica notification (lesson of the day, read aloud, updates), in place of the three separate icons.

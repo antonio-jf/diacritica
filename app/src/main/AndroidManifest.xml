@@ -73,6 +73,18 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+        <!-- Saved word widget (home screen, and lock screen where the phone allows it). -->
+        <receiver
+            android:name=".widget.SavedWordWidget"
+            android:exported="false"
+            android:label="@string/widget_saved_word_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_saved_word_info" />
+        </receiver>
         <!-- App updates: PackageInstaller results, and "updated, tap to open" after a self-update. -->
         <receiver
             android:name=".update.UpdateReceiver"

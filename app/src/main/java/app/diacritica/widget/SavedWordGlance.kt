@@ -1,0 +1,147 @@
+package app.diacritica.widget
+
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import app.diacritica.DiacriticaApp
+import app.diacritica.LookupActivity
+import app.diacritica.R
+import app.diacritica.data.Lang
+import kotlinx.coroutines.flow.first
+import java.util.concurrent.TimeUnit
+
+/** One saved word, ready to show on the widget or the lock-screen notification. */
+data class GlanceWord(val lang: Lang, val word: String, val title: String, val reading: String?, val meaning: String)
+
+/**
+ * A saved word to glance at: on the home-screen widget and, if switched on, as a silent notification on the
+ * lock screen. Words take turns at random, never the same one twice in a row; a new one comes every 15 minutes
+ * (WorkManager's shortest period) and whenever you tap ↻ on the widget.
+ */
+object SavedWordGlance {
+    private const val PREFS = "saved_word_glance"
+    private const val WORK = "saved-word-glance"
+    private const val CHANNEL = "saved_word"
+    private const val NOTIFICATION_ID = 4712
+    const val EXTRA_LANG = "app.diacritica.LOOKUP_LANG"
+
+    private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    /** Settings › Review › Saved word on the lock screen. */
+    fun lockScreenOn(c: Context): Boolean = prefs(c).getBoolean("lock_on", false)
+
+    fun setLockScreen(c: Context, on: Boolean) {
+        prefs(c).edit().putBoolean("lock_on", on).apply()
+        schedule(c)
+        if (!on) NotificationManagerCompat.from(c).cancel(NOTIFICATION_ID)
+    }
+
+    private fun widgetIds(c: Context): IntArray =
+        AppWidgetManager.getInstance(c).getAppWidgetIds(ComponentName(c, SavedWordWidget::class.java))
+
+    /** Runs the 15-minute refresh while a widget is placed or the notification is on; stops it otherwise. */
+    fun schedule(c: Context) {
+        val wm = WorkManager.getInstance(c)
+        if (!lockScreenOn(c) && widgetIds(c).isEmpty()) { wm.cancelUniqueWork(WORK); return }
+        wm.enqueueUniquePeriodicWork(
+            WORK, ExistingPeriodicWorkPolicy.KEEP,
+            PeriodicWorkRequestBuilder<SavedWordWorker>(15, TimeUnit.MINUTES).build(),
+        )
+    }
+
+    /** A new word on every widget and on the lock screen (if on). */
+    suspend fun refresh(c: Context) {
+        val w = next(c)
+        val mgr = AppWidgetManager.getInstance(c)
+        widgetIds(c).forEach { id -> mgr.updateAppWidget(id, SavedWordWidget.views(c, w)) }
+        if (lockScreenOn(c)) notify(c, w)
+    }
+
+    /** Picks a saved word at random (not the last one shown) and looks up its reading and meanings. */
+    private suspend fun next(c: Context): GlanceWord? {
+        val container = (c.applicationContext as DiacriticaApp).container
+        val all = container.userDb.saved().allNow().filter { !it.word.startsWith("sentence:") }
+        if (all.isEmpty()) return null
+        val last = prefs(c).getString("last", null)
+        val pick = all.filter { "${it.lang}:${it.word}" != last }.ifEmpty { all }.random()
+        prefs(c).edit().putString("last", "${pick.lang}:${pick.word}").apply()
+        val lang = Lang.fromCode(pick.lang) ?: Lang.EN
+        val s = container.settings.settings.first()
+        val r = runCatching { container.dictionary.lookup(pick.word, lang, s.activeLanguages, s.script) }.getOrNull()
+        val hw = r?.headword
+        val title = hw?.article?.let { a -> if (a.endsWith("'")) a + (hw.word) else "$a ${hw.word}" } ?: hw?.word ?: pick.word
+        // The meaning in your other languages, English first: "EN highway · IT superstrada · DE die Autobahn".
+        val others = r?.results.orEmpty().filter { it.lang != lang }
+            .sortedBy { if (it.lang == Lang.EN) 0 else 1 }
+            .mapNotNull { lr -> lr.words.firstOrNull()?.let { w -> "${lr.lang.short} " + (w.article?.let { a -> if (a.endsWith("'")) a + w.word else "$a ${w.word}" } ?: w.word) } }
+            .take(3)
+        val meaning = others.joinToString("  ·  ").ifEmpty { pick.note.orEmpty() }
+        return GlanceWord(lang, pick.word, title, hw?.pinyin, meaning)
+    }
+
+    /** Opens the word sheet over whatever is on screen (the same one as "Look up" from other apps). */
+    fun openIntent(c: Context, w: GlanceWord?, request: Int): PendingIntent {
+        val i = if (w == null) {
+            c.packageManager.getLaunchIntentForPackage(c.packageName) ?: Intent()
+        } else {
+            Intent(c, LookupActivity::class.java).setAction(Intent.ACTION_PROCESS_TEXT)
+                .putExtra(Intent.EXTRA_PROCESS_TEXT, w.word).putExtra(EXTRA_LANG, w.lang.code)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        return PendingIntent.getActivity(c, request, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    }
+
+    private fun notify(c: Context, w: GlanceWord?) {
+        if (w == null) return
+        val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && nm.getNotificationChannel(CHANNEL) == null) {
+            // Default importance so it shows on the lock screen, but without sound or vibration.
+            nm.createNotificationChannel(
+                NotificationChannel(CHANNEL, "Saved word on the lock screen", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    setSound(null, null); enableVibration(false); setShowBadge(false)
+                    lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+                },
+            )
+        }
+        val allowed = Build.VERSION.SDK_INT < 33 ||
+            ContextCompat.checkSelfPermission(c, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        if (!allowed || !NotificationManagerCompat.from(c).areNotificationsEnabled()) return
+        val title = listOfNotNull("${w.lang.short} · ${w.title}", w.reading).joinToString("  ")
+        val n = NotificationCompat.Builder(c, CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(title)
+            .setContentText(w.meaning)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(w.meaning))
+            .setContentIntent(openIntent(c, w, 31))
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setSilent(true)
+            .setOnlyAlertOnce(true)
+            .setShowWhen(false)
+            .build()
+        try { NotificationManagerCompat.from(c).notify(NOTIFICATION_ID, n) } catch (_: SecurityException) {}
+    }
+}
+
+class SavedWordWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        runCatching { SavedWordGlance.refresh(applicationContext) }
+        return Result.success()
+    }
+}

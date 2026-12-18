@@ -48,7 +48,7 @@ class LookupActivity : ComponentActivity() {
         if (text.isNullOrBlank()) { finish(); return }
         if (isLongText(text)) { openInApp(text); return }
         enableEdgeToEdge()
-        if (savedInstanceState == null) vm.lookup.open(text, null)
+        if (savedInstanceState == null) vm.lookup.open(text, intent.lookupLang())
         setContent {
             val s by vm.settings.collectAsStateWithLifecycle(initialValue = null)
             val settings = s ?: return@setContent
@@ -74,7 +74,7 @@ class LookupActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         val text = intent.selectedText() ?: return
-        if (isLongText(text)) openInApp(text) else vm.lookup.open(text, null)
+        if (isLongText(text)) openInApp(text) else vm.lookup.open(text, intent.lookupLang())
     }
 
     /** The same text in the full app (Dictionary for a word, Translate for longer text). */
@@ -87,6 +87,10 @@ class LookupActivity : ComponentActivity() {
         )
         finish()
     }
+
+    /** The language of the word, when the caller knows it (the saved-word widget and notification). */
+    private fun Intent.lookupLang(): app.diacritica.data.Lang? =
+        getStringExtra(app.diacritica.widget.SavedWordGlance.EXTRA_LANG)?.let { app.diacritica.data.Lang.fromCode(it) }
 
     private fun Intent.selectedText(): String? =
         if (action == Intent.ACTION_PROCESS_TEXT) getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString() else null
