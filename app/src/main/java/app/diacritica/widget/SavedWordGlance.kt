@@ -103,12 +103,11 @@ object SavedWordGlance {
         val translated = fromDictionary ?: target?.let { t ->
             hw?.gloss?.takeIf { t == Lang.EN && lang == Lang.ZH && it.isNotBlank() }?.split(';')?.take(2)?.joinToString(";")?.trim()
                 ?: runCatching {
-                    val app = c.applicationContext as DiacriticaApp
-                    val have = app.translator.downloaded() + Lang.EN
-                    if (lang in have && t in have) app.translator.translate(pick.word, lang, t).trim().takeIf { it.isNotBlank() && it != pick.word } else null
+                    val have = container.translator.downloaded() + Lang.EN
+                    if (lang in have && t in have) container.translator.translate(pick.word, lang, t).trim().takeIf { it.isNotBlank() && it != pick.word } else null
                 }.getOrNull()
         }
-        val translation = translated?.let { "${target.short}  $it" }
+        val translation = if (translated != null && target != null) "${target.short}  $translated" else null
         val others = r?.results.orEmpty().filter { it.lang != lang && (translation == null || it.lang != target) && it.lang in s.activeLanguages }
             .sortedBy { if (it.lang == Lang.EN) 0 else 1 }
             .mapNotNull { lr -> lr.words.firstOrNull()?.let { w -> "${lr.lang.short} " + shown(w) } }
