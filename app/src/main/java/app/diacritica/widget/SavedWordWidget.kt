@@ -56,8 +56,8 @@ class SavedWordWidget : AppWidgetProvider() {
                 setViewVisibility(R.id.widget_reading, if (w.reading.isNullOrBlank()) View.GONE else View.VISIBLE)
                 setTextViewText(R.id.widget_reading, w.reading.orEmpty())
                 // The translation in the phone's language; without one, the meanings take its place.
-                val main = w.translation ?: w.meaning.ifBlank { null }
-                val rest = if (w.translation != null) w.meaning.ifBlank { null } else null
+                val main = w.translation
+                val rest = w.meaning.ifBlank { null }
                 setViewVisibility(R.id.widget_translation, if (main == null) View.GONE else View.VISIBLE)
                 setTextViewText(R.id.widget_translation, main.orEmpty())
                 setViewVisibility(R.id.widget_meaning, if (rest == null) View.GONE else View.VISIBLE)
