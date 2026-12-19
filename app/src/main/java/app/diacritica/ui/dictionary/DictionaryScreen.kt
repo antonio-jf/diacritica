@@ -389,22 +389,64 @@ private fun ZhAlternatives(r: LookupResult, onPick: (String) -> Unit) {
     }
 }
 
+/**
+ * The meanings of the searched word. Instead of a long sideways row of cut-off chips: the chosen meaning in
+ * full, with ‹ › to step through them and "n of N ▾" to open the whole list, one meaning per line, where a
+ * tap picks it. A word with a single meaning shows just that meaning.
+ */
 @Composable
 private fun SensePicker(r: LookupResult, onSelect: (Int) -> Unit) {
-    Column {
-        SectionLabel("Meaning", Modifier.padding(horizontal = Diacritica.spacing.screen))
-        Row(
-            Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Diacritica.spacing.screen, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            r.concepts.forEachIndexed { i, c ->
-                val label = c.label.ifBlank { c.enWord }
-                PolyChip(
-                    "${i + 1} · ${if (c.pos != null && c.pos != "noun") "(${c.pos}) " else ""}$label",
-                    selected = i == r.selected,
-                    onClick = { onSelect(i) },
-                    modifier = Modifier.widthIn(max = 240.dp),
+    val c = Diacritica.colors
+    val n = r.concepts.size
+    var open by rememberSaveable(r.query, r.source) { mutableStateOf(false) }
+    fun label(i: Int): String {
+        val k = r.concepts[i]
+        val pos = if (k.pos != null && k.pos != "noun") "(${k.pos}) " else ""
+        return pos + k.label.ifBlank { k.enWord }
+    }
+    Column(Modifier.padding(horizontal = Diacritica.spacing.screen, vertical = 6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SectionLabel("Meaning", Modifier.weight(1f))
+            if (n > 1) {
+                Text(
+                    "‹", style = bodyStyle(if (r.selected > 0) c.accent else c.line),
+                    modifier = Modifier.clip(RoundedCornerShape(50)).clickable(enabled = r.selected > 0, role = Role.Button) { onSelect(r.selected - 1) }
+                        .padding(horizontal = 14.dp, vertical = 4.dp),
                 )
+                Text(
+                    "${r.selected + 1} of $n ${if (open) "▴" else "▾"}", style = captionStyle(c.accent),
+                    modifier = Modifier.clip(RoundedCornerShape(50)).clickable(role = Role.Button) { open = !open }
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                )
+                Text(
+                    "›", style = bodyStyle(if (r.selected < n - 1) c.accent else c.line),
+                    modifier = Modifier.clip(RoundedCornerShape(50)).clickable(enabled = r.selected < n - 1, role = Role.Button) { onSelect(r.selected + 1) }
+                        .padding(horizontal = 14.dp, vertical = 4.dp),
+                )
+            }
+        }
+        if (!open || n == 1) {
+            Text(
+                label(r.selected), style = bodyStyle(c.ink), maxLines = 3, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.surfaceAlt)
+                    .then(if (n > 1) Modifier.clickable(role = Role.Button) { open = true } else Modifier)
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+            )
+        } else {
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.surfaceAlt).padding(vertical = 4.dp),
+            ) {
+                r.concepts.indices.forEach { i ->
+                    val sel = i == r.selected
+                    Row(
+                        Modifier.fillMaxWidth().clickable(role = Role.Button) { onSelect(i); open = false }
+                            .background(if (sel) c.accentSoft else androidx.compose.ui.graphics.Color.Transparent)
+                            .padding(horizontal = 14.dp, vertical = 9.dp),
+                    ) {
+                        Text("${i + 1}", style = captionStyle(if (sel) c.accent else c.inkMuted), modifier = Modifier.padding(end = 10.dp, top = 2.dp))
+                        Text(label(i), style = bodyStyle(if (sel) c.onAccentSoft else c.ink), modifier = Modifier.weight(1f))
+                    }
+                }
             }
         }
     }
