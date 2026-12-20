@@ -1,5 +1,6 @@
 package app.diacritica
 
+import app.diacritica.grammar.RoadmapProgress
 import app.diacritica.mybooks.Bookshelf
 import app.diacritica.chat.ChatSession
 import app.diacritica.data.StrokeData
@@ -62,7 +63,7 @@ class AppContainer(app: Application) {
     /** Lesson of the day (Home card and optional notification). */
     val daily by lazy { DailyLessons(this, app) }
     /** Progress through the grammar roadmaps (Roadmap section). */
-    val roadmap by lazy { app.diacritica.grammar.RoadmapProgress(java.io.File(app.filesDir, "roadmap"), lessons) { key ->
+    val roadmap by lazy { RoadmapProgress(java.io.File(app.filesDir, "roadmap"), lessons) { key ->
         bookshelf.fullLessons().any { it.key == key }
     } }
     val falseFriends: FalseFriendIndex by lazy { FalseFriendIndex.get(app) }
