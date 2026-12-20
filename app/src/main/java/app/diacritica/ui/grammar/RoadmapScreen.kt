@@ -100,7 +100,7 @@ fun RoadmapScreen(onBack: (() -> Unit)?, onOpenLesson: (String) -> Unit) {
             ScreenHeader("Roadmap", Modifier.weight(1f))
         }
         Column(Modifier.padding(horizontal = pad), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Grammar lessons in order, level by level. Each has a summary and an example offline; the full lesson is written once by Gemini at that level and kept.", style = captionStyle())
+            Text("Lessons in order: first the writing system and pronunciation, then grammar level by level. Each has a summary and an example offline; the full lesson is written once by Gemini at that level and kept.", style = captionStyle())
             if (maps.size > 1) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     maps.forEach { m -> PolyChip(m.lang.nativeName, m.lang.code == langCode, { langCode = m.lang.code }) }
@@ -286,9 +286,13 @@ fun RoadmapLessonScreen(id: String, onBack: () -> Unit, onOpenLesson: (String) -
                         if (lesson.lang == Lang.ZH) {
                             if (lesson.reading.isNotBlank()) Text(tonedPinyin(lesson.reading), style = captionStyle().copy(fontSize = 15.sp))
                             Text(lesson.example, style = headwordStyle(24.sp))
-                        } else {
+                        } else if (lesson.lang == Lang.RU) {
                             // The reading is the sentence with stress marks: show that instead of the plain text.
                             Text(lesson.reading.ifBlank { lesson.example }, style = headwordStyle(22.sp))
+                        } else {
+                            // Korean: the sentence, with its romanization under it.
+                            Text(lesson.example, style = headwordStyle(22.sp))
+                            if (lesson.reading.isNotBlank()) Text(lesson.reading, style = captionStyle().copy(fontSize = 15.sp))
                         }
                         Gap(2.dp)
                         Text(lesson.translation, style = bodyStyle(c.inkMuted, 15.sp))

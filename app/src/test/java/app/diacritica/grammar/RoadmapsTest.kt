@@ -13,19 +13,21 @@ class RoadmapsTest {
         val ids = Roadmaps.all.values.flatMap { r -> r.lessons.map { it.id } }
         assertEquals(ids.size, ids.toSet().size)
         zh.lessons.forEach { l ->
-            assertTrue(l.id, l.id.matches(Regex("zh-h${l.level}-\\d{2}")))
+            assertTrue(l.id, l.id.matches(Regex(if (l.level == 0) "zh-py-\\d{2}" else "zh-h${l.level}-\\d{2}")))
             assertEquals(Lang.ZH, l.lang)
         }
     }
 
     @Test fun mandarinCoversHsk1To6InOrder() {
-        assertEquals((1..6).toList(), zh.levels)
+        assertEquals((0..6).toList(), zh.levels)
+        assertEquals("Pinyin", zh.levelName(0))
         assertEquals("HSK 3", zh.levelName(3))
-        zh.levels.forEach { assertTrue("HSK $it is empty", zh.inLevel(it).size >= 10) }
+        assertTrue(zh.inLevel(0).size >= 5)
+        (1..6).forEach { assertTrue("HSK $it is empty", zh.inLevel(it).size >= 10) }
         // Lessons are listed level by level, so "next" walks the levels in order.
         assertEquals(zh.lessons.map { it.level }.sorted(), zh.lessons.map { it.level })
         // Numbered 01, 02… within each level, with no gaps.
-        zh.levels.forEach { lv -> assertEquals((1..zh.inLevel(lv).size).map { "zh-h$lv-%02d".format(it) }, zh.inLevel(lv).map { it.id }) }
+        (1..6).forEach { lv -> assertEquals((1..zh.inLevel(lv).size).map { "zh-h$lv-%02d".format(it) }, zh.inLevel(lv).map { it.id }) }
     }
 
     @Test fun everyLessonHasAnOfflineSummary() {
@@ -38,8 +40,10 @@ class RoadmapsTest {
     }
 
     @Test fun nextAndAfterFollowTheRoadmap() {
-        assertEquals("zh-h1-01", zh.next(emptySet())?.id)
-        val hsk1 = zh.inLevel(1).map { it.id }.toSet()
+        // The pinyin level comes first.
+        assertEquals("zh-py-01", zh.next(emptySet())?.id)
+        assertEquals("zh-h1-01", zh.after(zh.inLevel(0).last().id)?.id)
+        val hsk1 = (zh.inLevel(0) + zh.inLevel(1)).map { it.id }.toSet()
         assertEquals("zh-h2-01", zh.next(hsk1)?.id)
         // A skipped lesson in an earlier level comes back first.
         assertEquals("zh-h1-03", zh.next(hsk1 - "zh-h1-03")?.id)
@@ -58,8 +62,9 @@ class RoadmapsTest {
     private val ru = Roadmaps.russian
 
     @Test fun russianCoversA1ToB2() {
-        assertEquals(listOf("A1", "A2", "B1", "B2"), ru.levelNames)
-        ru.levels.forEach { lv ->
+        assertEquals(listOf("Alphabet", "A1", "A2", "B1", "B2"), ru.levelNames)
+        assertEquals("ru-ab-01", ru.next(emptySet())?.id)
+        (1..4).forEach { lv ->
             val code = ru.levelName(lv).lowercase()
             assertEquals((1..ru.inLevel(lv).size).map { "ru-$code-%02d".format(it) }, ru.inLevel(lv).map { it.id })
             assertTrue(ru.inLevel(lv).size >= 10)
@@ -89,5 +94,35 @@ class RoadmapsTest {
         assertNull(RoadmapProgress.lessonForTest("lesson-ba-sentences"))
         assertNull(RoadmapProgress.lessonForTest("roadmap-"))
         assertEquals(70, RoadmapProgress.PASS_SCORE)
+    }
+
+    private val ko = Roadmaps.korean
+
+    @Test fun koreanHasHangulThenTopik1To4() {
+        assertEquals(listOf("Hangul", "TOPIK 1", "TOPIK 2", "TOPIK 3", "TOPIK 4"), ko.levelNames)
+        assertEquals(ko, Roadmaps.of(Lang.KO))
+        assertEquals((1..ko.inLevel(0).size).map { "ko-hg-%02d".format(it) }, ko.inLevel(0).map { it.id })
+        (1..4).forEach { lv ->
+            assertEquals((1..ko.inLevel(lv).size).map { "ko-t$lv-%02d".format(it) }, ko.inLevel(lv).map { it.id })
+            assertTrue(ko.inLevel(lv).size >= 10)
+        }
+        val hangul = Regex("[\\uAC00-\\uD7A3\\u3131-\\u318E]")
+        ko.lessons.forEach { l ->
+            assertTrue(l.id, hangul.containsMatchIn(l.example) && l.reading.isNotBlank() && !hangul.containsMatchIn(l.reading))
+        }
+        assertTrue(Roadmaps.lesson("ko-t2-03")!!.request("TOPIK 2").contains("TOPIK 2 Korean"))
+    }
+
+    @Test fun everyRoadmapStartsWithItsScriptLevel() {
+        Roadmaps.all.values.forEach { r ->
+            assertEquals(0, r.levels.first())
+            assertTrue(r.lang.code, r.inLevel(0).isNotEmpty() && r.inLevel(0).all { it.intro })
+            assertEquals(0, r.lessons.first().level)
+            assertTrue(r.inLevel(0).first().request(r.levelName(0)).contains("pronunciation"))
+        }
+        // Lessons are written at a CEFR level: the script level counts as A1, TOPIK 3 as B1.
+        assertEquals("A1", Roadmaps.cefr(Roadmaps.lesson("ko-hg-01")!!))
+        assertEquals("B1", Roadmaps.cefr(Roadmaps.lesson("ko-t3-01")!!))
+        assertEquals("B2", Roadmaps.cefr(Roadmaps.lesson("ru-b2-01")!!))
     }
 }
