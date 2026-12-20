@@ -69,14 +69,15 @@ class LessonLibrary(
 
     /**
      * Writes and keeps a full lesson on [request] in [lang], returning its key (for Lesson of the day, which
-     * shows its own progress instead of Grammar's "Ask for a lesson" card).
+     * shows its own progress instead of Grammar's "Ask for a lesson" card). [hsk] overrides the learner's
+     * Mandarin level (Roadmap lessons are written at their own HSK level).
      */
-    suspend fun askNow(request: String, lang: app.diacritica.data.Lang): Result<String> {
+    suspend fun askNow(request: String, lang: app.diacritica.data.Lang, hsk: Int? = null): Result<String> {
         val s = settings.settings.first()
         val result = when {
             s.geminiKey.isBlank() -> Result.failure(GeminiClient.GeminiException("Lessons are written by Gemini: add your API key in Settings › Rehearse."))
             !isOnline() -> Result.failure(GeminiClient.GeminiException("You're offline. Connect once to write this lesson; after that it's kept."))
-            else -> runCatching { LessonWriter.ask(gemini, s.geminiKey, s.geminiModel, request, lang, s.storyLevel, s.storyHsk) }
+            else -> runCatching { LessonWriter.ask(gemini, s.geminiKey, s.geminiModel, request, lang, s.storyLevel, hsk ?: s.storyHsk) }
         }
         return result.map { l ->
             val key = LessonWriter.key(l)
@@ -87,6 +88,14 @@ class LessonLibrary(
     }
 
     @Volatile private var loaded = false
+
+    /** Loads the stored full lessons again (e.g. when one was expected but isn't in memory yet). */
+    suspend fun reload() {
+        val all = runCatching { bookshelf.fullLessons() }.getOrDefault(emptyList()).mapNotNull { f ->
+            runCatching { json.decodeFromString(Lesson.serializer(), f.json) }.getOrNull()?.let { f.key to it }
+        }.toMap()
+        _full.update { it + all }
+    }
 
     fun load() {
         if (loaded) return

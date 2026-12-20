@@ -61,6 +61,10 @@ class AppContainer(app: Application) {
     val lessons by lazy { LessonLibrary(bookshelf, gemini, settings) { online.isOnline() } }
     /** Lesson of the day (Home card and optional notification). */
     val daily by lazy { DailyLessons(this, app) }
+    /** Progress through the grammar roadmaps (Roadmap section). */
+    val roadmap by lazy { app.diacritica.grammar.RoadmapProgress(java.io.File(app.filesDir, "roadmap"), lessons) { key ->
+        bookshelf.fullLessons().any { it.key == key }
+    } }
     val falseFriends: FalseFriendIndex by lazy { FalseFriendIndex.get(app) }
     /** Work in progress that should survive Android closing the app in the background (Rehearse answers). */
     val drafts: android.content.SharedPreferences = app.getSharedPreferences("drafts", android.content.Context.MODE_PRIVATE)

@@ -65,6 +65,7 @@ internal enum class Tab(val route: String, val label: String, val icon: ImageVec
     REVIEW("review", "Review", PolyIcons.Cards),
     TESTS("tests", "Tests", PolyIcons.Quiz),
     GRAMMAR("grammar", "Grammar", PolyIcons.Grammar),
+    ROADMAP("roadmap", "Roadmap", PolyIcons.Route),
     VOCABULARY("vocabulary", "Vocabulary", PolyIcons.Cards),
     VOICE("voice", "Voice", PolyIcons.Mic),
     DRILLS("drills", "Drills", PolyIcons.Pencil),
@@ -171,6 +172,7 @@ fun AppRoot(
                                     app.diacritica.ui.home.HomeSection.PROGRESS -> openSection(Tab.PROGRESS)
                                     app.diacritica.ui.home.HomeSection.TESTS -> openSection(Tab.TESTS)
                                     app.diacritica.ui.home.HomeSection.GRAMMAR -> openSection(Tab.GRAMMAR)
+                                    app.diacritica.ui.home.HomeSection.ROADMAP -> openSection(Tab.ROADMAP)
                                     app.diacritica.ui.home.HomeSection.VOCABULARY -> openSection(Tab.VOCABULARY)
                                     app.diacritica.ui.home.HomeSection.VOICE -> openSection(Tab.VOICE)
                                     app.diacritica.ui.home.HomeSection.DRILLS -> openSection(Tab.DRILLS)
@@ -181,6 +183,7 @@ fun AppRoot(
                             },
                             onChange = settingsVm::setHome,
                             onOpenDaily = { id -> nav.navigate("daily/$id") },
+                            onOpenRoadmapLesson = { id -> nav.navigate("roadmap/$id") },
                         )
                     }
                     composable(Tab.DICTIONARY.route) {
@@ -263,6 +266,21 @@ fun AppRoot(
                             onPractiseLesson = { lesson, attemptId -> testsVm.practiseFrom(lesson, attemptId); nav.navigate("tests") },
                             onRehearse = { topic -> rehearseVm.focusGrammar(topic); nav.goTo(Tab.REHEARSE) },
                             onOpenTests = { nav.navigate("tests") },
+                            onOpenRoadmap = { openSection(Tab.ROADMAP) },
+                        )
+                    }
+                    composable(Tab.ROADMAP.route) {
+                        app.diacritica.ui.grammar.RoadmapScreen(
+                            onBack = if (Tab.ROADMAP in barTabs) null else ({ nav.popBackStack() }),
+                            onOpenLesson = { id -> nav.navigate("roadmap/$id") },
+                        )
+                    }
+                    composable("roadmap/{id}") { entry ->
+                        app.diacritica.ui.grammar.RoadmapLessonScreen(
+                            entry.arguments?.getString("id").orEmpty(), onBack = { nav.popBackStack() },
+                            // The next lesson replaces this one, so Back still goes to the roadmap.
+                            onOpenLesson = { id -> nav.navigate("roadmap/$id") { popUpTo("roadmap/{id}") { inclusive = true } } },
+                            onPractise = { lesson -> testsVm.practiseFrom(lesson, -1L); nav.navigate("tests") },
                         )
                     }
                     composable("daily/{id}") { entry ->
@@ -344,6 +362,7 @@ fun AppRoot(
                 route?.startsWith("detail") == true -> Tab.DICTIONARY.takeIf { it in bar } ?: Tab.HOME
                 route?.startsWith("archive") == true || route == "rehearse-settings" -> Tab.REHEARSE.takeIf { it in bar } ?: Tab.HOME
                 route?.startsWith("book/") == true -> Tab.BOOKS.takeIf { it in bar } ?: Tab.HOME
+                route?.startsWith("roadmap/") == true -> Tab.ROADMAP.takeIf { it in bar } ?: Tab.HOME
                 route == "appearance" || route == "packs" -> Tab.SETTINGS
                 route != null -> Tab.HOME
                 else -> null

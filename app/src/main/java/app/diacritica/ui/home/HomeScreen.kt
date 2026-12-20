@@ -65,7 +65,7 @@ import java.util.Calendar
 import java.util.Date
 
 /** The parts of the app Home links to. */
-enum class HomeSection { SAVED, DICTIONARY, READER, REHEARSE, REVIEW, LIBRARY, SETTINGS, TRANSLATE, PROGRESS, TESTS, GRAMMAR, BOOKS, VOCABULARY, VOICE, ASK, DRILLS, ROLEPLAY }
+enum class HomeSection { SAVED, DICTIONARY, READER, REHEARSE, REVIEW, LIBRARY, SETTINGS, TRANSLATE, PROGRESS, TESTS, GRAMMAR, ROADMAP, BOOKS, VOCABULARY, VOICE, ASK, DRILLS, ROLEPLAY }
 
 @Composable
 fun HomeScreen(
@@ -76,6 +76,7 @@ fun HomeScreen(
     onOpen: (HomeSection) -> Unit,
     onChange: (List<String>, Set<String>) -> Unit,
     onOpenDaily: (String) -> Unit = {},
+    onOpenRoadmapLesson: (String) -> Unit = {},
 ) {
     var customizing by rememberSaveable { mutableStateOf(false) }
     val c = Diacritica.colors
@@ -121,6 +122,7 @@ fun HomeScreen(
             runs.forEach { run ->
                 when (val id = run.first()) {
                     "daily" -> DailyLessonCard(onOpenDaily)
+                    "roadmap" -> RoadmapCard(settings, onOpenLesson = onOpenRoadmapLesson, onOpen = { onOpen(HomeSection.ROADMAP) })
                     "reader" -> ReaderCard(st, settings, onOpenStory, onOpen)
                     "practice" -> PracticeCards(st, onOpen)
                     else -> if (id in small) TileGrid(run.mapNotNull { small[it] }, onOpen)
@@ -185,6 +187,39 @@ private fun ReaderCard(st: HomeStats, settings: AppSettings, onOpenStory: (Long)
                     if (st.storyCount == 1) "story" else "stories",
                 style = captionStyle(),
             )
+        }
+    }
+}
+
+/** Roadmap: where you are in the grammar roadmap of your first language that has one, and the next lesson. */
+@Composable
+private fun RoadmapCard(settings: AppSettings, onOpenLesson: (String) -> Unit, onOpen: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val roadmap = androidx.compose.runtime.remember { (context.applicationContext as app.diacritica.DiacriticaApp).container.roadmap }
+    val st by roadmap.state.collectAsStateWithLifecycle()
+    val map = settings.activeLanguages.firstNotNullOfOrNull { app.diacritica.grammar.Roadmaps.of(it) } ?: return
+    val c = Diacritica.colors
+    val next = map.next(st.done)
+    val learned = map.lessons.count { it.id in st.done }
+    SectionCard(PolyIcons.Route, "Roadmap · ${map.lang.short}", onClick = onOpen) {
+        if (next == null) {
+            Text("All ${map.lessons.size} lessons learned.", style = bodyStyle())
+        } else {
+            Text("Next · ${map.levelName(next.level)} · lesson ${map.numberInLevel(next)} of ${map.inLevel(next.level).size}", style = captionStyle(c.accent))
+            Gap(2.dp)
+            Text(next.title, style = headwordStyle(19.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(next.pattern, style = captionStyle(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Gap(8.dp)
+            Bar(learned.toFloat() / map.lessons.size)
+            Gap(4.dp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("$learned of ${map.lessons.size} learned", style = captionStyle(), modifier = Modifier.weight(1f))
+                Text(
+                    "Start lesson", style = captionStyle(c.accent).copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+                    modifier = Modifier.clip(RoundedCornerShape(4.dp)).clickable(role = androidx.compose.ui.semantics.Role.Button) { onOpenLesson(next.id) }
+                        .padding(horizontal = 6.dp, vertical = 6.dp),
+                )
+            }
         }
     }
 }
@@ -290,7 +325,7 @@ private fun TileGrid(tiles: List<Tile>, onOpen: (HomeSection) -> Unit) {
 
 /** Names for the editor (Home and Settings › Home). */
 internal val homeTileNames = mapOf(
-    "daily" to "Lesson of the day",
+    "daily" to "Lesson of the day", "roadmap" to "Roadmap",
     "reader" to "Reader", "practice" to "Review and Rehearse", "saved" to "Saved words", "books" to "Books",
     "vocabulary" to "Vocabulary", "voice" to "Voice drill", "drills" to "Drills", "roleplay" to "Role-play", "tests" to "Tests", "grammar" to "Grammar", "translate" to "Translate",
     "progress" to "Progress", "library" to "Library", "dictionary" to "Dictionary", "ask" to "Ask",
