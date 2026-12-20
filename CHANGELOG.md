@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Dictionary: picking a meaning no longer means scrolling a sideways row of cut-off chips. The chosen meaning is shown in full; ‹ › step to the previous or next one, and **n of N ▾** (or tapping the meaning) opens all of them as a list, one per line, where a tap picks one.
 - Fix (widget): a Mandarin word could show the sentence it was saved from (Reader) in place of its translation, with no pinyin. The widget now reads pinyin and meaning straight from CC-CEDICT. When there's no translation in the phone's language (e.g. a Russian phone), it shows English. The saved sentence only appears in the small line below, never as the translation.
 - Settings: **Backup and restore** and **App updates** are now their own sections that open and close like the others, each with a one-line summary (last backup, current version or an available update). Data packs stays a row of its own below them.
 - Data packs › Translation models also lists Korean and Russian (under "Turned off"), so their on-device models can be downloaded before you turn the languages on.
