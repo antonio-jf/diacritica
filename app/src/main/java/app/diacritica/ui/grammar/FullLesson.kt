@@ -108,7 +108,8 @@ internal fun LessonExampleRow(e: LessonExample, lang: Lang?, onSpeak: (Lang, Str
 /** A full lesson as its own page. */
 @Composable
 internal fun FullLessonPage(l: Lesson, onBack: () -> Unit, onSpeak: (Lang, String) -> Unit, onPractise: (Lesson) -> Unit) =
-    FullLessonPageContent(l, onBack, onSpeak, onPractise)
+    // Lessons stored before the cleaner existed can still hold stray text from Gemini.
+    FullLessonPageContent(androidx.compose.runtime.remember(l) { app.diacritica.grammar.LessonCleaner.clean(l) }, onBack, onSpeak, onPractise)
 
 @Composable
 private fun FullLessonPageContent(l: Lesson, onBack: () -> Unit, onSpeak: (Lang, String) -> Unit, onPractise: (Lesson) -> Unit) {
