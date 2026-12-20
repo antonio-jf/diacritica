@@ -245,6 +245,15 @@ class DictionaryRepository(
             label = reading.definitions.take(3).joinToString("; "))
     }
 
+    /**
+     * The plain CC-CEDICT entry for a Mandarin word (pinyin and first meanings), with the common reading first.
+     * One small query, for places that need only this (the saved-word widget). Null if not in CC-CEDICT.
+     */
+    suspend fun cedictEntry(word: String): Pair<String, String>? = withContext(Dispatchers.IO) {
+        val r = commonReading(zhRows(database.get(), word.trim())) ?: return@withContext null
+        r.pinyin to r.definitions.filter { useful(it) }.take(2).joinToString("; ") { shortDef(it) }
+    }
+
     /** True for [cedictConcept]'s stand-in meanings. */
     fun isCedictOnly(c: Concept) = c.id < 0
 
