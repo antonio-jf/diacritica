@@ -63,6 +63,8 @@ object PolyIcons {
     val Approx = stroke("approx", "M5 10c2.3-2 4.7-2 7 0s4.7 2 7 0", "M5 15c2.3-2 4.7-2 7 0s4.7 2 7 0")
     val Question = stroke("question", "M9.5 9a2.5 2.5 0 1 1 3.6 2.25c-.7.35-1.1 1-1.1 1.75v.6", "M12 17.2v.1")
     val Quiz = stroke("quiz", "M9 4h6v3H9z", "M7 5.5H5.5v14.5h13V5.5H17", "M9 13.5l2 2 4-4")
+    /** A winding path from a start dot to a flag (Roadmap). */
+    val Route = stroke("route", "M5.5 17.5a2 2 0 1 0 0.01 0z", "M7.5 19.5H15a3 3 0 0 0 0 -6H9a3 3 0 0 1 0 -6h8", "M17 3.5v7", "M17 3.5h3.5l-1 1.5 1 1.5H17")
     val Grammar = stroke("grammar", "M3.5 18l4-12 4 12", "M5 14h5", "M14.5 18v-5.5a2.5 2.5 0 0 1 5 0V18", "M14.5 15h5")
     val Play = stroke("play", "M8 5.5v13l10-6.5z", filled = true)
     val Stop = stroke("stop", "M7 7h10v10H7z", filled = true)

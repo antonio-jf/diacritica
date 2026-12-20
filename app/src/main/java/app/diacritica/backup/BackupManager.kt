@@ -41,6 +41,7 @@ class BackupManager(
     private val fetchedFile get() = File(dictDir, "fetched.jsonl")
     private val testsFile get() = File(context.filesDir, "tests/attempts.json")
     private val generatedTestsFile get() = File(context.filesDir, "tests/generated.json")
+    private val roadmapFile get() = File(context.filesDir, "roadmap/progress.json")
 
     /** Writes the backup to [uri]. Returns a short summary for the user. */
     suspend fun export(uri: Uri): String = withContext(Dispatchers.IO) {
@@ -56,7 +57,7 @@ class BackupManager(
                 put("dbVersion", userDb.openHelper.readableDatabase.version)
             }
             zip.putNextEntry(ZipEntry(MANIFEST)); zip.write(manifest.toString().toByteArray()); zip.closeEntry()
-            for ((name, file) in listOf(DB_ENTRY to dbFile, SETTINGS_ENTRY to settingsFile, FETCHED_ENTRY to fetchedFile, TESTS_ENTRY to testsFile, GEN_TESTS_ENTRY to generatedTestsFile)) {
+            for ((name, file) in listOf(DB_ENTRY to dbFile, SETTINGS_ENTRY to settingsFile, FETCHED_ENTRY to fetchedFile, TESTS_ENTRY to testsFile, GEN_TESTS_ENTRY to generatedTestsFile, ROADMAP_ENTRY to roadmapFile)) {
                 if (!file.exists()) continue
                 zip.putNextEntry(ZipEntry(name))
                 file.inputStream().use { bytes += it.copyTo(zip) }
@@ -79,7 +80,7 @@ class BackupManager(
                 val e = zip.nextEntry ?: break
                 when (e.name) {
                     MANIFEST -> manifest = runCatching { Json.parseToJsonElement(zip.readBytes().decodeToString()) as JsonObject }.getOrNull()
-                    DB_ENTRY, SETTINGS_ENTRY, FETCHED_ENTRY, TESTS_ENTRY, GEN_TESTS_ENTRY -> File(tmp, e.name).outputStream().use { zip.copyTo(it) }
+                    DB_ENTRY, SETTINGS_ENTRY, FETCHED_ENTRY, TESTS_ENTRY, GEN_TESTS_ENTRY, ROADMAP_ENTRY -> File(tmp, e.name).outputStream().use { zip.copyTo(it) }
                 }
             }
         }
@@ -109,6 +110,7 @@ class BackupManager(
         }
         File(tmp, TESTS_ENTRY).takeIf { it.exists() }?.let { testsFile.parentFile?.mkdirs(); it.copyTo(testsFile, overwrite = true) }
         File(tmp, GEN_TESTS_ENTRY).takeIf { it.exists() }?.let { generatedTestsFile.parentFile?.mkdirs(); it.copyTo(generatedTestsFile, overwrite = true) }
+        File(tmp, ROADMAP_ENTRY).takeIf { it.exists() }?.let { roadmapFile.parentFile?.mkdirs(); it.copyTo(roadmapFile, overwrite = true) }
         tmp.deleteRecursively()
         restart()
         null
@@ -131,5 +133,6 @@ class BackupManager(
         private const val FETCHED_ENTRY = "fetched.jsonl"
         private const val TESTS_ENTRY = "tests.json"
         private const val GEN_TESTS_ENTRY = "generated-tests.json"
+        private const val ROADMAP_ENTRY = "roadmap.json"
     }
 }

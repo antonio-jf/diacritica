@@ -30,6 +30,7 @@ import app.diacritica.grammar.LessonWriter
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -77,6 +78,7 @@ fun GrammarScreen(
     onPractiseLesson: (Lesson, Long) -> Unit,
     onRehearse: (String) -> Unit,
     onOpenTests: () -> Unit,
+    onOpenRoadmap: () -> Unit = {},
 ) {
     val c = Diacritica.colors
     val pad = Diacritica.spacing.screen
@@ -100,7 +102,14 @@ fun GrammarScreen(
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             PolyIconButton(PolyIcons.Back, "Back", onBack, tint = c.ink, modifier = Modifier.padding(start = 4.dp, top = 10.dp))
-            ScreenHeader("Grammar", Modifier.weight(1f))
+            ScreenHeader("Grammar", Modifier.weight(1f)) {
+                // The lessons in order, level by level.
+                Text(
+                    "Roadmap ›", style = captionStyle(c.accent),
+                    modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp))
+                        .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onOpenRoadmap).padding(horizontal = 6.dp, vertical = 8.dp),
+                )
+            }
         }
         Column(Modifier.padding(horizontal = pad), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             GrammarTabs(listOf("Overview", "Full lessons · ${fullLessons.size}"), tab, { tab = it })
