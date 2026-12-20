@@ -108,7 +108,7 @@ class RoadmapProgress(
                 return@launch
             }
             val zh = l.lang == app.diacritica.data.Lang.ZH
-            val r = lessons.askNow(l.request(levelName), l.lang, hsk = l.level.takeIf { zh }, level = levelName.takeIf { !zh })
+            val r = lessons.askNow(l.request(levelName), l.lang, hsk = l.level.coerceAtLeast(1).takeIf { zh }, level = Roadmaps.cefr(l).takeIf { !zh })
             r.onSuccess { key ->
                 _state.update { it.copy(written = it.written + (l.id to key), writing = it.writing - l.id) }
                 save()

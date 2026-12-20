@@ -10,7 +10,7 @@ data class RoadmapLesson(
     /** Stable id, e.g. "zh-h2-07" (progress is stored by id: never renumber existing lessons). */
     val id: String,
     val lang: Lang,
-    /** 1-based level (HSK 1… for Mandarin). */
+    /** Level: 0 is the writing system and pronunciation, then 1, 2… (HSK 1…, A1…, TOPIK 1…). */
     val level: Int,
     val title: String,
     /** The structure, as a compact formula in the language itself. */
@@ -18,20 +18,37 @@ data class RoadmapLesson(
     /** What it's for, one or two lines in English. */
     val blurb: String,
     val example: String,
-    /** Pinyin (Mandarin) or empty. */
+    /** Pinyin (Mandarin), the sentence with stress marks (Russian) or a romanization (Korean). */
     val reading: String,
     val translation: String,
 ) {
+    /** The writing system and pronunciation level, before the grammar levels. */
+    val intro: Boolean get() = level == 0
+
     /** What Gemini is asked to write the full lesson about. */
     fun request(levelName: String): String =
-        "$title ($pattern). $blurb This is a lesson of a ${if (lang == Lang.ZH) levelName else "$levelName (CEFR) ${lang.englishName}"} grammar course: keep the examples within " +
-            "$levelName vocabulary where possible, and mention how it connects to what comes before and after."
+        if (intro) {
+            "$title ($pattern). $blurb This is a lesson of the first, writing-system and pronunciation part of a ${lang.englishName} " +
+                "course, before any grammar: explain the sounds by comparing them with English, Spanish, French, German or Italian, " +
+                "give simple example words with their meanings, and point out what learners usually get wrong."
+        } else {
+            val course = when (lang) {
+                Lang.ZH -> levelName
+                Lang.KO -> "$levelName Korean"
+                else -> "$levelName (CEFR) ${lang.englishName}"
+            }
+            "$title ($pattern). $blurb This is a lesson of a $course grammar course: keep the examples within " +
+                "$levelName vocabulary where possible, and mention how it connects to what comes before and after."
+        }
 }
 
-/** A language's roadmap: lessons in order, grouped by level. */
+/**
+ * A language's roadmap: lessons in order, grouped by level. [levelNames] starts with level 0, the writing system and
+ * pronunciation ("Pinyin", "Alphabet", "Hangul"), then the grammar levels.
+ */
 data class Roadmap(val lang: Lang, val levelNames: List<String>, val lessons: List<RoadmapLesson>) {
-    val levels: List<Int> get() = levelNames.indices.map { it + 1 }
-    fun levelName(level: Int): String = levelNames.getOrElse(level - 1) { "Level $level" }
+    val levels: List<Int> get() = levelNames.indices.toList()
+    fun levelName(level: Int): String = levelNames.getOrElse(level) { "Level $level" }
     fun inLevel(level: Int): List<RoadmapLesson> = lessons.filter { it.level == level }
 
     /** The first lesson not learned yet (in roadmap order), or null when everything is done. */
@@ -44,15 +61,29 @@ data class Roadmap(val lang: Lang, val levelNames: List<String>, val lessons: Li
     fun numberInLevel(l: RoadmapLesson): Int = inLevel(l.level).indexOfFirst { it.id == l.id } + 1
 }
 
-/** The built-in roadmaps: Mandarin (HSK 1–6) and Russian (A1–B2); other languages can be added as CEFR levels. */
+/** The built-in roadmaps: Mandarin (Pinyin, HSK 1–6), Russian (Alphabet, A1–B2) and Korean (Hangul, TOPIK 1–4). */
 object Roadmaps {
     private fun zh(level: Int, n: Int, title: String, pattern: String, blurb: String, example: String, reading: String, translation: String) =
-        RoadmapLesson("zh-h$level-%02d".format(n), Lang.ZH, level, title, pattern, blurb, example, reading, translation)
+        RoadmapLesson((if (level == 0) "zh-py-%02d" else "zh-h$level-%02d").format(n), Lang.ZH, level, title, pattern, blurb, example, reading, translation)
 
     val mandarin = Roadmap(
         Lang.ZH,
-        levelNames = (1..6).map { "HSK $it" },
+        levelNames = listOf("Pinyin") + (1..6).map { "HSK $it" },
         lessons = listOf(
+            // ------------------------------------------------------------ Pinyin: sounds, tones, characters
+            zh(0, 1, "The four tones", "mā · má · mǎ · mà · ma", "Every syllable has a pitch: high and level, rising, low dipping, falling, plus a light neutral tone. A different tone is a different word.",
+                "妈妈骂马吗？", "Māma mà mǎ ma?", "Is mum scolding the horse?"),
+            zh(0, 2, "Initials: b p, d t, g k and friends", "b / p · d / t · g / k · m f n l h", "b, d and g are unvoiced; p, t and k have a strong puff of air. That puff, not voicing, tells them apart.",
+                "爸爸怕热。", "Bàba pà rè.", "Dad can't stand the heat."),
+            zh(0, 3, "Initials: j q x, zh ch sh r, z c s", "j q x · zh ch sh r · z c s", "Three families with no exact European match: tongue flat behind the lower teeth, curled back, or at the teeth.",
+                "四是四，十是十。", "Sì shì sì, shí shì shí.", "Four is four, ten is ten."),
+            zh(0, 4, "Finals: vowels, ü and -n / -ng", "a o e i u ü · an ang · en eng · in ing", "The vowel part of the syllable. ü is like German ü or French u; -n and -ng must be kept apart.",
+                "女儿喝绿茶。", "Nǚ'ér hē lǜchá.", "My daughter drinks green tea."),
+            zh(0, 5, "Tone changes", "3 + 3 → 2 + 3 · 不 → bú · 一 → yí / yì", "Two third tones in a row: the first becomes rising. 不 and 一 change tone depending on the next syllable.",
+                "你好！", "Nǐ hǎo!", "Hello! (said ní hǎo)"),
+            zh(0, 6, "Characters: strokes and radicals", "stroke order · radical + component", "Characters are built from strokes in a fixed order and from parts that hint at meaning or sound.",
+                "好", "hǎo", "good (女 woman + 子 child)"),
+
             // ------------------------------------------------------------ HSK 1: the basic sentence
             zh(1, 1, "是 sentences", "A 是 B", "Links two nouns (“A is B”). Never put 是 before an adjective.",
                 "我是学生。", "Wǒ shì xuésheng.", "I'm a student."),
@@ -304,15 +335,31 @@ object Roadmaps {
     /** [stressed] marks the stressed vowel with ' (e.g. "Я студе'нт."): the reading shows stress marks, the example plain text. */
     private fun ru(level: Int, n: Int, title: String, pattern: String, blurb: String, stressed: String, translation: String): RoadmapLesson {
         val reading = stressed.replace("'", "\u0301")
-        return RoadmapLesson("ru-${CEFR[level - 1].lowercase()}-%02d".format(n), Lang.RU, level, title, pattern, blurb, reading.replace("\u0301", ""), reading, translation)
+        return RoadmapLesson("ru-${if (level == 0) "ab" else CEFR[level - 1].lowercase()}-%02d".format(n), Lang.RU, level, title, pattern, blurb, reading.replace("\u0301", ""), reading, translation)
     }
 
     private val CEFR = listOf("A1", "A2", "B1", "B2")
 
     val russian = Roadmap(
         Lang.RU,
-        levelNames = CEFR,
+        levelNames = listOf("Alphabet") + CEFR,
         lessons = listOf(
+            // ------------------------------------------------------------ Alphabet: letters and sounds
+            ru(0, 1, "Familiar letters", "А · К · М · О · Т · Е", "Letters that look and sound roughly as in Latin script.",
+                "Ма'ма до'ма.", "Mum is at home."),
+            ru(0, 2, "False friends: В Н Р С У Х", "В = v · Н = n · Р = r · С = s · У = u · Х = kh", "They look Latin but sound different.",
+                "Рестора'н", "Restaurant"),
+            ru(0, 3, "New letters", "Б Г Д Ж З И Л П Ф Ц Ч Ш Щ Ы Э Ю Я", "The rest of the 33 letters, with ж, ш, щ, ц and ы as the new sounds.",
+                "Чай и шокола'д.", "Tea and chocolate."),
+            ru(0, 4, "Hard and soft consonants", "а / я · у / ю · э / е · ы / и · ь", "Most consonants come in a hard and a soft (palatalized) version; the next vowel or ь shows which.",
+                "Брат и мать.", "Brother and mother."),
+            ru(0, 5, "Stress and reduced vowels", "о → [а] · е / я → [и] when unstressed", "Stress is free and moves; unstressed о sounds like а. Dictionaries and this app mark it with an accent.",
+                "Молоко' о'чень вку'сное.", "The milk is very tasty."),
+            ru(0, 6, "Voiced and voiceless consonants", "б → [п] · д → [т] · в → [ф] at the end", "Voiced consonants lose their voice at the end of a word and before voiceless ones.",
+                "Хлеб и сад.", "Bread and a garden."),
+            ru(0, 7, "Handwriting and italics", "т looks like m · д like g · и like u", "Cursive and italic letters look quite different from print.",
+                "Где тут дом?", "Where's the house around here?"),
+
             // ------------------------------------------------------------ A1: the basic sentence
             ru(1, 1, "No “to be” in the present", "Я студент. · Это …", "The present tense of “to be” is simply left out; a dash can stand between two nouns (Москва — столица).",
                 "Я студе'нт.", "I'm a student."),
@@ -451,7 +498,171 @@ object Roadmaps {
         ),
     )
 
-    val all: Map<Lang, Roadmap> = mapOf(Lang.ZH to mandarin, Lang.RU to russian)
+    private fun ko(level: Int, n: Int, title: String, pattern: String, blurb: String, example: String, roman: String, translation: String) =
+        RoadmapLesson((if (level == 0) "ko-hg-%02d" else "ko-t$level-%02d").format(n), Lang.KO, level, title, pattern, blurb, example, roman, translation)
+
+    val korean = Roadmap(
+        Lang.KO,
+        levelNames = listOf("Hangul") + (1..4).map { "TOPIK $it" },
+        lessons = listOf(
+            // ------------------------------------------------------------ Hangul: letters, blocks, sounds
+            ko(0, 1, "Basic vowels", "ㅏ ㅓ ㅗ ㅜ ㅡ ㅣ", "Vowels are built from a vertical or horizontal line with short strokes; a silent ㅇ fills the empty consonant spot.",
+                "아이", "ai", "child"),
+            ko(0, 2, "Basic consonants", "ㄱ ㄴ ㄷ ㄹ ㅁ ㅂ ㅅ ㅇ ㅈ ㅎ", "Consonant shapes picture the mouth and tongue as they make the sound.",
+                "나무", "namu", "tree"),
+            ko(0, 3, "Syllable blocks", "consonant + vowel (+ final consonant)", "Letters are stacked into one block per syllable, read left to right and top to bottom.",
+                "한국", "Hanguk", "Korea"),
+            ko(0, 4, "Plain, aspirated and tense consonants", "ㄱ ㅋ ㄲ · ㄷ ㅌ ㄸ · ㅂ ㅍ ㅃ · ㅅ ㅆ · ㅈ ㅊ ㅉ", "Three-way contrasts: plain, with a puff of air, and tense with no air.",
+                "불, 풀, 뿔", "bul, pul, ppul", "fire, grass, horn"),
+            ko(0, 5, "Compound vowels", "ㅐ ㅔ ㅑ ㅕ ㅛ ㅠ ㅘ ㅝ ㅢ …", "Vowels combined with a y- or w- glide; ㅐ and ㅔ now sound almost the same.",
+                "의사", "uisa", "doctor"),
+            ko(0, 6, "Final consonants (받침)", "7 final sounds: k n t l m p ng", "At the end of a syllable many letters collapse into seven sounds.",
+                "꽃", "kkot", "flower"),
+            ko(0, 7, "Sound changes", "linking · nasalization · tensing", "A final consonant moves onto a following vowel, and some clusters change sound.",
+                "감사합니다", "gamsahamnida", "Thank you"),
+
+            // ------------------------------------------------------------ TOPIK 1: the polite sentence
+            ko(1, 1, "Topic and subject: 은/는, 이/가", "N은/는 · N이/가", "은/는 marks the topic (“as for…”), 이/가 the subject or new information.",
+                "저는 학생이에요.", "Jeoneun haksaeng-ieyo.", "I'm a student."),
+            ko(1, 2, "To be: 이에요/예요, 아니에요", "N이에요/예요 · N이/가 아니에요", "The polite copula; after a consonant 이에요, after a vowel 예요.",
+                "이건 커피가 아니에요.", "Igeon keopiga anieyo.", "This isn't coffee."),
+            ko(1, 3, "Polite present: -아요/어요", "V-아요 / -어요 · 하다 → 해요", "The everyday polite ending; the vowel of the stem decides 아 or 어. The verb goes last.",
+                "저는 한국어를 공부해요.", "Jeoneun hangugeoreul gongbuhaeyo.", "I study Korean."),
+            ko(1, 4, "Object particle 을/를", "N을/를 + V", "Marks what the action is done to.",
+                "저는 사과를 먹어요.", "Jeoneun sagwareul meogeoyo.", "I eat an apple."),
+            ko(1, 5, "Places: 에 and 에서", "N에 가다 / 있다 · N에서 + action", "에 for where you go or are; 에서 for where something happens.",
+                "도서관에서 책을 읽어요.", "Doseogwaneseo chaegeul ilgeoyo.", "I read at the library."),
+            ko(1, 6, "있다 and 없다", "N이/가 있어요 / 없어요", "“There is / have” and “there isn't / don't have”.",
+                "시간이 없어요.", "Sigani eopseoyo.", "I don't have time."),
+            ko(1, 7, "Negation: 안 and 못", "안 + V · 못 + V", "안: don't (by choice); 못: can't.",
+                "저는 술을 안 마셔요.", "Jeoneun sureul an masyeoyo.", "I don't drink alcohol."),
+            ko(1, 8, "Past tense: -았/었어요", "V-았어요 / -었어요 · 했어요", "The polite past.",
+                "어제 친구를 만났어요.", "Eoje chingureul mannasseoyo.", "I met a friend yesterday."),
+            ko(1, 9, "Future: -(으)ㄹ 거예요", "V-(으)ㄹ 거예요", "Plans and predictions.",
+                "내일 영화를 볼 거예요.", "Naeil yeonghwareul bol geoyeyo.", "I'm going to watch a film tomorrow."),
+            ko(1, 10, "Wanting: -고 싶다", "V-고 싶어요", "“I want to …”.",
+                "한국에 가고 싶어요.", "Hanguge gago sipeoyo.", "I want to go to Korea."),
+            ko(1, 11, "Two number systems and counters", "하나 둘 셋 · 일 이 삼 · 개 명 권", "Native numbers for counting things and hours, Sino-Korean for dates, money and minutes.",
+                "사과 두 개 주세요.", "Sagwa du gae juseyo.", "Two apples, please."),
+            ko(1, 12, "Polite requests: -(으)세요, 주세요", "V-(으)세요 · N 주세요", "Asking someone to do or give something.",
+                "여기 앉으세요.", "Yeogi anjeuseyo.", "Please sit here."),
+            ko(1, 13, "And: -고, 하고", "V-고 · N하고 N", "Joins verbs (“and then”) and nouns.",
+                "밥을 먹고 커피를 마셔요.", "Babeul meokgo keopireul masyeoyo.", "I eat and then have coffee."),
+            ko(1, 14, "Can: -(으)ㄹ 수 있다", "V-(으)ㄹ 수 있어요 / 없어요", "Ability and possibility.",
+                "저는 수영할 수 있어요.", "Jeoneun suyeonghal su isseoyo.", "I can swim."),
+            ko(1, 15, "Shall we: -(으)ㄹ까요?, -(으)ㅂ시다", "V-(으)ㄹ까요? · V-(으)ㅂ시다", "Suggestions and offers.",
+                "같이 점심 먹을까요?", "Gachi jeomsim meogeulkkayo?", "Shall we have lunch together?"),
+            ko(1, 16, "Also and only: 도, 만", "N도 · N만", "Particles that replace 은/는, 이/가 and 을/를.",
+                "저도 커피만 마셔요.", "Jeodo keopiman masyeoyo.", "I only drink coffee too."),
+
+            // ------------------------------------------------------------ TOPIK 2: linking clauses
+            ko(2, 1, "Formal style: -(스)ㅂ니다", "V-습니다 / -ㅂ니다 · -습니까?", "Formal polite speech for news, announcements and first meetings.",
+                "만나서 반갑습니다.", "Mannaseo bangapseumnida.", "Nice to meet you."),
+            ko(2, 2, "Because: -아서/어서", "V-아서 / -어서", "Cause, and “and then” for linked actions; no past tense before it.",
+                "배가 고파서 밥을 먹었어요.", "Baega gopaseo babeul meogeosseoyo.", "I was hungry, so I ate."),
+            ko(2, 3, "Because: -(으)니까", "V-(으)니까", "A reason that can be followed by a suggestion or command.",
+                "비가 오니까 우산을 가져가세요.", "Biga onikka usaneul gajyeogaseyo.", "It's raining, so take an umbrella."),
+            ko(2, 4, "But: -지만", "V-지만", "Contrast between two clauses.",
+                "한국어는 어렵지만 재미있어요.", "Hangugeoneun eoryeopjiman jaemiisseoyo.", "Korean is hard but fun."),
+            ko(2, 5, "If: -(으)면", "V-(으)면", "Conditions.",
+                "시간이 있으면 같이 가요.", "Sigani isseumyeon gachi gayo.", "If you have time, let's go together."),
+            ko(2, 6, "In progress: -고 있다", "V-고 있어요", "An action happening now.",
+                "지금 밥을 먹고 있어요.", "Jigeum babeul meokgo isseoyo.", "I'm eating right now."),
+            ko(2, 7, "Have to: -아야/어야 하다", "V-아야 / -어야 해요", "Obligation.",
+                "내일 일찍 일어나야 해요.", "Naeil iljjik ireonaya haeyo.", "I have to get up early tomorrow."),
+            ko(2, 8, "May and mustn't", "V-아도 / -어도 돼요 · V-(으)면 안 돼요", "Permission and prohibition.",
+                "여기서 사진을 찍으면 안 돼요.", "Yeogiseo sajineul jjigeumyeon an dwaeyo.", "You can't take photos here."),
+            ko(2, 9, "Trying: -아/어 보다", "V-아 / -어 보세요", "“Try doing”.",
+                "이 김치 한번 먹어 보세요.", "I gimchi hanbeon meogeo boseyo.", "Try this kimchi."),
+            ko(2, 10, "Experience: -(으)ㄴ 적이 있다", "V-(으)ㄴ 적이 있어요 / 없어요", "“Have ever done”.",
+                "한국에 가 본 적이 있어요.", "Hanguge ga bon jeogi isseoyo.", "I've been to Korea."),
+            ko(2, 11, "Modifiers: -(으)ㄴ, -는, -(으)ㄹ", "V-(으)ㄴ / -는 / -(으)ㄹ + N", "Verbs before nouns, like relative clauses: past, present and future.",
+                "어제 본 영화가 재미있었어요.", "Eoje bon yeonghwaga jaemiisseosseoyo.", "The film I saw yesterday was fun."),
+            ko(2, 12, "Irregular verbs", "ㅂ · ㄷ · 르 · ㅡ · ㅅ irregulars", "Stems that change before a vowel: 춥다 → 추워요, 듣다 → 들어요.",
+                "날씨가 너무 추워요.", "Nalssiga neomu chuwoyo.", "The weather is really cold."),
+            ko(2, 13, "Before and after", "V-기 전에 · V-(으)ㄴ 후에", "Ordering events.",
+                "자기 전에 책을 읽어요.", "Jagi jeone chaegeul ilgeoyo.", "I read before going to sleep."),
+            ko(2, 14, "Comparisons: 보다, 제일", "N보다 (더) · 제일 / 가장", "“More than” and “the most”.",
+                "동생이 저보다 키가 더 커요.", "Dongsaengi jeoboda kiga deo keoyo.", "My younger sibling is taller than me."),
+            ko(2, 15, "Honorifics: -(으)시-", "V-(으)세요 · 께서 · 드시다, 주무시다", "Showing respect to the person you talk about.",
+                "할머니께서 주무세요.", "Halmeonikkeseo jumuseyo.", "Grandma is sleeping."),
+            ko(2, 16, "I think: -(으)ㄹ 것 같다", "V-(으)ㄹ 것 같아요", "Guesses about the future.",
+                "내일 비가 올 것 같아요.", "Naeil biga ol geot gatayo.", "I think it'll rain tomorrow."),
+
+            // ------------------------------------------------------------ TOPIK 3: styles, quoting, voice
+            ko(3, 1, "Casual speech (반말)", "V-아 / -어 · 했어 · 뭐 해?", "Polite endings without -요, for friends and younger people.",
+                "밥 먹었어?", "Bap meogeosseo?", "Have you eaten?"),
+            ko(3, 2, "Plain written style: -ㄴ다/는다", "V-ㄴ다 / -는다 · A-다", "The style of diaries, essays and newspapers.",
+                "나는 매일 일기를 쓴다.", "Naneun maeil ilgireul sseunda.", "I write in my diary every day."),
+            ko(3, 3, "While: -(으)면서", "V-(으)면서", "Two actions by the same person at once.",
+                "음악을 들으면서 공부해요.", "Eumageul deureumyeonseo gongbuhaeyo.", "I study while listening to music."),
+            ko(3, 4, "In order to: -(으)러, -기 위해서", "V-(으)러 가다 · V-기 위해서", "-(으)러 only with going and coming; -기 위해서 for any purpose.",
+                "책을 사러 서점에 가요.", "Chaegeul sareo seojeome gayo.", "I'm going to the bookshop to buy a book."),
+            ko(3, 5, "Reported speech: -다고 하다", "A-다고 · V-ㄴ/는다고 · N(이)라고 해요", "Passing on what someone said.",
+                "친구가 바쁘다고 했어요.", "Chinguga bappeudago haesseoyo.", "My friend said they were busy."),
+            ko(3, 6, "Even if: -아도/어도", "V-아도 / -어도", "The result doesn't change.",
+                "비가 와도 갈 거예요.", "Biga wado gal geoyeyo.", "I'll go even if it rains."),
+            ko(3, 7, "Seems: -아/어 보이다, -는 것 같다", "A-아 / -어 보여요 · V-는 것 같아요", "How things look and what you suppose.",
+                "피곤해 보여요.", "Pigonhae boyeoyo.", "You look tired."),
+            ko(3, 8, "Becoming: -게 되다, -아/어지다", "V-게 되다 · A-아 / -어지다", "Things that came about, and changes of state.",
+                "한국 음식을 좋아하게 됐어요.", "Hanguk eumsigeul joahage dwaesseoyo.", "I've come to like Korean food."),
+            ko(3, 9, "Background: -는데", "V-는데 · A-(으)ㄴ데", "Sets the scene before a question, suggestion or contrast.",
+                "배가 고픈데 뭐 먹을까요?", "Baega gopeunde mwo meogeulkkayo?", "I'm hungry. Shall we eat something?"),
+            ko(3, 10, "Planning: -(으)려고 하다", "V-(으)려고 해요", "Intentions.",
+                "주말에 쉬려고 해요.", "Jumare swiryeogo haeyo.", "I'm planning to rest at the weekend."),
+            ko(3, 11, "Verbs as nouns: -기, -는 것", "V-기 · V-는 것", "Turning a verb into a noun (“cooking”, “to cook”).",
+                "제 취미는 요리하는 것이에요.", "Je chwimineun yorihaneun geosieyo.", "My hobby is cooking."),
+            ko(3, 12, "Passive verbs", "-이- · -히- · -리- · -기-", "열다 → 열리다, 보다 → 보이다.",
+                "문이 열렸어요.", "Muni yeollyeosseoyo.", "The door opened."),
+            ko(3, 13, "Causatives", "V-게 하다 · -이- / -히- / -리- / -기- / -우-", "Making or letting someone do something: 먹다 → 먹이다.",
+                "엄마가 아이에게 밥을 먹여요.", "Eommaga aiege babeul meogyeoyo.", "The mother feeds the child."),
+            ko(3, 14, "Discovering: -네요, -군요", "V-네요 · V-(는)군요", "Reacting to something you've just noticed.",
+                "한국어를 정말 잘하시네요!", "Hangugeoreul jeongmal jalhasineyo!", "You speak Korean really well!"),
+            ko(3, 15, "Isn't it: -지요 (-죠)", "V-지요? / -죠?", "Checking something the listener agrees with.",
+                "날씨가 좋죠?", "Nalssiga jochyo?", "Nice weather, isn't it?"),
+            ko(3, 16, "As soon as: -자마자", "V-자마자", "B happens right after A.",
+                "집에 오자마자 잤어요.", "Jibe ojamaja jasseoyo.", "I fell asleep as soon as I got home."),
+
+            // ------------------------------------------------------------ TOPIK 4: nuance
+            ko(4, 1, "I should have: -(으)ㄹ걸 그랬다", "V-(으)ㄹ걸 그랬어요", "Regret about what you didn't do.",
+                "더 일찍 올걸 그랬어요.", "Deo iljjik olgeol geuraesseoyo.", "I should have come earlier."),
+            ko(4, 2, "Even if: -더라도", "V-더라도", "A stronger, hypothetical “even if”.",
+                "힘들더라도 포기하지 마세요.", "Himdeuldeorado pogihaji maseyo.", "Even if it's hard, don't give up."),
+            ko(4, 3, "What I found: -더라고요", "V-더라고요", "Reporting something you saw or experienced yourself.",
+                "그 식당 음식이 맛있더라고요.", "Geu sikdang eumsigi masitdeoragoyo.", "The food at that restaurant was really good."),
+            ko(4, 4, "Used to: -던", "V-던 + N", "A modifier for something ongoing or habitual in the past.",
+                "자주 가던 카페가 없어졌어요.", "Jaju gadeon kapega eopseojyeosseoyo.", "The café I used to go to has closed."),
+            ko(4, 5, "After finishing: -고 나서", "V-고 나서", "Once one action is complete, the next follows.",
+                "숙제를 하고 나서 놀아요.", "Sukjereul hago naseo norayo.", "I play after doing my homework."),
+            ko(4, 6, "Because of: 때문에", "N 때문에 · V-기 때문에", "A cause, often a negative one.",
+                "감기 때문에 학교에 못 갔어요.", "Gamgi ttaemune hakgyoe mot gasseoyo.", "I couldn't go to school because of a cold."),
+            ko(4, 7, "On the way: -다가", "V-다가", "One action is interrupted or changes into another.",
+                "집에 가다가 친구를 만났어요.", "Jibe gadaga chingureul mannasseoyo.", "I ran into a friend on my way home."),
+            ko(4, 8, "Depending on: 에 따라", "N에 따라(서)", "Varying with something.",
+                "사람에 따라 생각이 달라요.", "Sarame ttara saenggagi dallayo.", "Opinions differ from person to person."),
+            ko(4, 9, "Ended up: -아/어 버리다, -고 말다", "V-아 / -어 버렸어요 · V-고 말았어요", "Completely, and often regrettably.",
+                "케이크를 다 먹어 버렸어요.", "Keikeureul da meogeo beoryeosseoyo.", "I ended up eating the whole cake."),
+            ko(4, 10, "Quoting questions, commands, suggestions", "-냐고 · -(으)라고 · -자고 하다", "Reported questions, orders and “let's”.",
+                "친구가 같이 가자고 했어요.", "Chinguga gachi gajago haesseoyo.", "My friend suggested going together."),
+            ko(4, 11, "They say: -대요, -래요", "V-ㄴ/는대요 · N(이)래요", "Short spoken forms of reported speech.",
+                "내일 비가 온대요.", "Naeil biga ondaeyo.", "They say it'll rain tomorrow."),
+            ko(4, 12, "Not only: -(으)ㄹ 뿐만 아니라", "V-(으)ㄹ 뿐만 아니라 · N뿐만 아니라", "Adds a second point.",
+                "그 가수는 노래를 잘할 뿐만 아니라 춤도 잘 춰요.", "Geu gasuneun noraereul jalhal ppunman anira chumdo jal chwoyo.", "That singer not only sings well but dances well too."),
+            ko(4, 13, "So much that: -(으)ㄹ 정도로", "V-(으)ㄹ 정도로", "The degree of something.",
+                "눈물이 날 정도로 웃었어요.", "Nunmuri nal jeongdoro useosseoyo.", "I laughed so hard I cried."),
+            ko(4, 14, "Rather than: -느니 차라리", "V-느니 차라리", "Choosing the lesser evil.",
+                "기다리느니 차라리 걸어갈게요.", "Gidarineuni charari georeogalgeyo.", "Rather than wait, I'll just walk."),
+            ko(4, 15, "Surely: -(으)ㄹ 텐데", "V-(으)ㄹ 텐데", "A supposition used as background for advice or a wish.",
+                "많이 피곤할 텐데 좀 쉬세요.", "Mani pigonhal tende jom swiseyo.", "You must be tired; get some rest."),
+            ko(4, 16, "Whether, why, what: -는지", "V-는지 / A-(으)ㄴ지 + 알다 / 모르다", "Embedded questions.",
+                "그가 왜 늦었는지 몰라요.", "Geuga wae neujeonneunji mollayo.", "I don't know why he was late."),
+        ),
+    )
+
+    val all: Map<Lang, Roadmap> = mapOf(Lang.ZH to mandarin, Lang.RU to russian, Lang.KO to korean)
+
+    /** The CEFR level Gemini writes a non-Mandarin lesson at (TOPIK 1–4 ≈ A1–B2; the alphabet level counts as A1). */
+    fun cefr(l: RoadmapLesson): String = CEFR.getOrElse(l.level - 1) { "A1" }
 
     fun lesson(id: String): RoadmapLesson? = all.values.firstNotNullOfOrNull { r -> r.lessons.firstOrNull { it.id == id } }
     fun of(lang: Lang): Roadmap? = all[lang]
