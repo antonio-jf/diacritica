@@ -138,7 +138,7 @@ object LessonWriter {
         }
         if (sections.isEmpty()) return null
         val practice = (o["practice"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.trim()?.ifEmpty { null } }
-        return base.copy(
+        return LessonCleaner.clean(base.copy(
             title = o.str("title") ?: base.title,
             explanation = o.str("overview") ?: base.explanation,
             pattern = o.str("pattern").orEmpty(),
@@ -150,7 +150,7 @@ object LessonWriter {
             tip = o.str("tip").orEmpty(),
             practice = practice.ifEmpty { base.practice },
             full = true,
-        )
+        ))
     }
 
     suspend fun write(gemini: GeminiClient, apiKey: String, model: String, l: Lesson, level: String, hsk: Int): Lesson {
