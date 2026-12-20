@@ -91,7 +91,11 @@ object SavedWordGlance {
         val phone = Lang.fromCode(c.resources.configuration.locales[0].language)
         val target = phone?.takeIf { it != lang } ?: Lang.EN.takeIf { it != lang }
         val langs = (s.activeLanguages + listOfNotNull(target)).distinct()
+        // The other languages are looked up separately, so a problem there can't cost the word its own entry.
         val r = runCatching { container.dictionary.lookup(pick.word, lang, langs, s.script) }.getOrNull()
+            ?: runCatching { container.dictionary.lookup(pick.word, lang, s.activeLanguages, s.script) }.getOrNull()
+        // Mandarin: the plain CC-CEDICT entry (pinyin, English), the most direct source when the rest finds nothing.
+        val cedict = if (lang == Lang.ZH) runCatching { container.dictionary.cedictEntry(pick.word) }.getOrNull() else null
         val hw = r?.headword
         val title = hw?.article?.let { a -> if (a.endsWith("'")) a + (hw.word) else "$a ${hw.word}" } ?: hw?.word ?: pick.word
         // The meaning in your other languages, English first: "EN highway · IT superstrada · DE die Autobahn".
@@ -114,12 +118,25 @@ object SavedWordGlance {
                         ?.trim()?.trimEnd('.')?.takeIf { it.isNotBlank() && it != pick.word }
                 }.getOrNull()?.also { cacheTranslation(c, pick.lang, pick.word, t, it) }
         }
-        val translation = if (translated != null && target != null) "${target.short}  $translated" else null
-        val others = r?.results.orEmpty().filter { it.lang != lang && (translation == null || it.lang != target) && it.lang in s.activeLanguages }
+        // Nothing in the phone's language: English instead (for Mandarin, CC-CEDICT's own meaning).
+        val english = if (translated == null && lang != Lang.EN) {
+            r?.results.orEmpty().firstOrNull { it.lang == Lang.EN }?.words?.firstOrNull()?.let { shown(it) }
+                ?: cedict?.second?.takeIf { it.isNotBlank() }
+                ?: hw?.gloss?.takeIf { lang == Lang.ZH && it.isNotBlank() }?.split(';')?.take(2)?.joinToString(";")?.trim()
+        } else null
+        val translation = when {
+            translated != null && target != null -> "${target.short}  $translated"
+            english != null -> "${Lang.EN.short}  $english"
+            else -> null
+        }
+        val others = r?.results.orEmpty().filter {
+            it.lang != lang && it.lang in s.activeLanguages &&
+                (translated == null || it.lang != target) && (english == null || it.lang != Lang.EN)
+        }
             .sortedBy { if (it.lang == Lang.EN) 0 else 1 }
             .mapNotNull { lr -> lr.words.firstOrNull()?.let { w -> "${lr.lang.short} " + shown(w) } }
             .take(3)
-        var reading = hw?.pinyin
+        var reading = hw?.pinyin?.takeIf { it.isNotBlank() } ?: cedict?.first
         var meaning = others.joinToString("  ·  ")
         // Chinese phrases that aren't a dictionary entry (数字的): pinyin and meaning from their words or characters.
         if (lang == Lang.ZH && (reading.isNullOrBlank() || meaning.isEmpty())) {
@@ -134,9 +151,10 @@ object SavedWordGlance {
                     .filter { it.second.isNotBlank() }.joinToString("  ·  ") { (w, m) -> "$w ${m.substringBefore(';')}" }
             }
         }
-        // A saved note that is only the Vocabulary topic ("Computers and the Internet") isn't a meaning.
-        if (meaning.isEmpty() && translation == null) meaning = pick.note.orEmpty()
-        return GlanceWord(lang, pick.word, title, reading, translation, meaning)
+        // The saved note is context, not a meaning: words saved from the Reader keep the sentence they came
+        // from, Vocabulary words their topic. It only fills the small line when that line is empty.
+        if (meaning.isEmpty()) meaning = pick.note.orEmpty().trim()
+        return GlanceWord(lang, pick.word, title, reading, translation ?: if (meaning.isNotEmpty()) "Tap for the meaning" else null, meaning)
     }
 
     private fun cachedTranslation(c: Context, lang: String, word: String, to: Lang): String? =
