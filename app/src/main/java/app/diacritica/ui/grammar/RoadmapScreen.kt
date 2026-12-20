@@ -283,8 +283,13 @@ fun RoadmapLessonScreen(id: String, onBack: () -> Unit, onOpenLesson: (String) -
                 }
                 androidx.compose.foundation.text.selection.SelectionContainer {
                     Column {
-                        if (lesson.reading.isNotBlank()) Text(tonedPinyin(lesson.reading), style = captionStyle().copy(fontSize = 15.sp))
-                        Text(lesson.example, style = headwordStyle(24.sp))
+                        if (lesson.lang == Lang.ZH) {
+                            if (lesson.reading.isNotBlank()) Text(tonedPinyin(lesson.reading), style = captionStyle().copy(fontSize = 15.sp))
+                            Text(lesson.example, style = headwordStyle(24.sp))
+                        } else {
+                            // The reading is the sentence with stress marks: show that instead of the plain text.
+                            Text(lesson.reading.ifBlank { lesson.example }, style = headwordStyle(22.sp))
+                        }
                         Gap(2.dp)
                         Text(lesson.translation, style = bodyStyle(c.inkMuted, 15.sp))
                     }
@@ -294,7 +299,7 @@ fun RoadmapLessonScreen(id: String, onBack: () -> Unit, onOpenLesson: (String) -
             SectionLabel("Full lesson")
             when {
                 fullLesson != null -> {
-                    Text("How it's formed, each use with examples, common mistakes, and practice.", style = captionStyle())
+                    Text("How it's formed, each use with examples, common mistakes, and a practice test. Score over ${app.diacritica.grammar.RoadmapProgress.PASS_SCORE}% on the test and the lesson is marked learned.", style = captionStyle())
                     PolyButton("Open full lesson", { showFull = true })
                 }
                 writing -> Text("Gemini is writing the full lesson at $levelName… You can leave this screen; it keeps going and is kept afterwards.", style = captionStyle())

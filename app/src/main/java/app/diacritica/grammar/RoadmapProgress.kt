@@ -73,6 +73,28 @@ class RoadmapProgress(
         save()
     }
 
+    /** The roadmap lesson whose full lesson has this key ([LessonWriter.key]), if any. */
+    fun lessonForKey(key: String): String? = _state.value.written.entries.firstOrNull { it.value == key }?.key
+
+    /**
+     * A reviewed practice test: a roadmap lesson's test scoring over [PASS_SCORE] marks the lesson learned.
+     * Returns the roadmap lesson id when it did.
+     */
+    fun recordTest(testId: String, score: Int): String? {
+        val id = lessonForTest(testId) ?: return null
+        if (score <= PASS_SCORE) return null
+        setDone(id, true)
+        return id
+    }
+
+    companion object {
+        /** A practice test has to score more than this (out of 100) to mark its lesson learned. */
+        const val PASS_SCORE = 70
+        private const val TEST_PREFIX = "roadmap-"
+        fun testId(lessonId: String) = TEST_PREFIX + lessonId
+        fun lessonForTest(testId: String): String? = testId.removePrefix(TEST_PREFIX).takeIf { testId.startsWith(TEST_PREFIX) && it.isNotEmpty() }
+    }
+
     /** Writes the full lesson for [l] with Gemini (once; afterwards it's kept). */
     fun write(l: RoadmapLesson, levelName: String) {
         lessons.load()
@@ -85,7 +107,8 @@ class RoadmapProgress(
                 _state.update { it.copy(writing = it.writing - l.id) }
                 return@launch
             }
-            val r = lessons.askNow(l.request(levelName), l.lang, hsk = l.level.takeIf { l.lang == app.diacritica.data.Lang.ZH })
+            val zh = l.lang == app.diacritica.data.Lang.ZH
+            val r = lessons.askNow(l.request(levelName), l.lang, hsk = l.level.takeIf { zh }, level = levelName.takeIf { !zh })
             r.onSuccess { key ->
                 _state.update { it.copy(written = it.written + (l.id to key), writing = it.writing - l.id) }
                 save()
