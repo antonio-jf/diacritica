@@ -124,7 +124,10 @@ class TestsViewModel(private val c: AppContainer) : ViewModel() {
                 hsk = app.diacritica.rehearse.Difficulty.band(s.rehearseZhLevel).hsk,
                 focus = "mixed", description = lesson.why, items = emptyList(),
             )
-            start(TestBank.fromLesson(lesson, base), Lang.EN, listOfNotNull(lesson.lang ?: s.activeLanguages.firstOrNull { it != Lang.EN }))
+            // A Roadmap lesson's practice gets its own test id, so a good score can tick the lesson (see submit).
+            val roadmapId = c.roadmap.lessonForKey(app.diacritica.grammar.LessonWriter.key(lesson))
+            val test = TestBank.fromLesson(lesson, base).let { t -> roadmapId?.let { t.copy(id = app.diacritica.grammar.RoadmapProgress.testId(it)) } ?: t }
+            start(test, Lang.EN, listOfNotNull(lesson.lang ?: s.activeLanguages.firstOrNull { it != Lang.EN }))
         }
     }
 
@@ -190,6 +193,8 @@ class TestsViewModel(private val c: AppContainer) : ViewModel() {
             val result = runCatching { TestReviewer.review(c.gemini, s.geminiKey, s.geminiModel, test, pending) }
             result.onSuccess { review ->
                 c.tests.save(pending.copy(status = AttemptStatus.REVIEWED, review = review, error = null))
+                // Over 70% on a Roadmap lesson's practice marks the lesson learned.
+                c.roadmap.recordTest(test.id, review.score)
             }.onFailure { e ->
                 val msg = (e as? GeminiClient.GeminiException)?.message ?: "The review failed (${e.message ?: e.javaClass.simpleName}). Try again."
                 c.tests.save(pending.copy(error = msg))

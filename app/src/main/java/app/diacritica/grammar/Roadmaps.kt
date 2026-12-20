@@ -24,7 +24,7 @@ data class RoadmapLesson(
 ) {
     /** What Gemini is asked to write the full lesson about. */
     fun request(levelName: String): String =
-        "$title ($pattern). $blurb This is a lesson of a $levelName grammar course: keep the examples within " +
+        "$title ($pattern). $blurb This is a lesson of a ${if (lang == Lang.ZH) levelName else "$levelName (CEFR) ${lang.englishName}"} grammar course: keep the examples within " +
             "$levelName vocabulary where possible, and mention how it connects to what comes before and after."
 }
 
@@ -44,7 +44,7 @@ data class Roadmap(val lang: Lang, val levelNames: List<String>, val lessons: Li
     fun numberInLevel(l: RoadmapLesson): Int = inLevel(l.level).indexOfFirst { it.id == l.id } + 1
 }
 
-/** The built-in roadmaps. Mandarin first (HSK 1–6); other languages can be added as CEFR levels. */
+/** The built-in roadmaps: Mandarin (HSK 1–6) and Russian (A1–B2); other languages can be added as CEFR levels. */
 object Roadmaps {
     private fun zh(level: Int, n: Int, title: String, pattern: String, blurb: String, example: String, reading: String, translation: String) =
         RoadmapLesson("zh-h$level-%02d".format(n), Lang.ZH, level, title, pattern, blurb, example, reading, translation)
@@ -301,7 +301,157 @@ object Roadmaps {
         ),
     )
 
-    val all: Map<Lang, Roadmap> = mapOf(Lang.ZH to mandarin)
+    /** [stressed] marks the stressed vowel with ' (e.g. "Я студе'нт."): the reading shows stress marks, the example plain text. */
+    private fun ru(level: Int, n: Int, title: String, pattern: String, blurb: String, stressed: String, translation: String): RoadmapLesson {
+        val reading = stressed.replace("'", "\u0301")
+        return RoadmapLesson("ru-${CEFR[level - 1].lowercase()}-%02d".format(n), Lang.RU, level, title, pattern, blurb, reading.replace("\u0301", ""), reading, translation)
+    }
+
+    private val CEFR = listOf("A1", "A2", "B1", "B2")
+
+    val russian = Roadmap(
+        Lang.RU,
+        levelNames = CEFR,
+        lessons = listOf(
+            // ------------------------------------------------------------ A1: the basic sentence
+            ru(1, 1, "No “to be” in the present", "Я студент. · Это …", "The present tense of “to be” is simply left out; a dash can stand between two nouns (Москва — столица).",
+                "Я студе'нт.", "I'm a student."),
+            ru(1, 2, "Gender of nouns", "он · она · оно", "Consonant: masculine; -а/-я: feminine; -о/-е: neuter; -ь can be either. Things are “he” or “she” too.",
+                "Где мой телефо'н? Вот он.", "Where's my phone? Here it is."),
+            ru(1, 3, "Possessives мой, твой, наш", "мой / моя / моё / мои + noun", "Possessives agree with the noun's gender and number, not with the owner.",
+                "Э'то моя' ма'ма, а э'то мой па'па.", "This is my mum, and this is my dad."),
+            ru(1, 4, "Plural of nouns", "-ы / -и · -а / -я", "Masculine and feminine take -ы or -и (always -и after г, к, х, ж, ш, ч, щ); neuter takes -а or -я.",
+                "Где мои' кни'ги?", "Where are my books?"),
+            ru(1, 5, "Questions", "кто · что · где · когда · почему · как", "Yes/no questions need only rising intonation; question words go first.",
+                "Где ты живёшь?", "Where do you live?"),
+            ru(1, 6, "Present tense: first conjugation", "читать → читаю, читаешь, читает…", "Verbs with -ешь / -ет endings.",
+                "Что ты де'лаешь? — Я чита'ю.", "What are you doing? — I'm reading."),
+            ru(1, 7, "Present tense: second conjugation", "говорить → говорю, говоришь, говорит…", "Verbs with -ишь / -ит endings.",
+                "Ты говори'шь по-ру'сски?", "Do you speak Russian?"),
+            ru(1, 8, "Negation with не and нет", "не + verb · нет", "не goes right before the word it negates; нет is “no”.",
+                "Я не зна'ю.", "I don't know."),
+            ru(1, 9, "Where: the prepositional case", "в / на + prepositional (-е)", "Location after в and на: в Москве, на работе.",
+                "Я живу' в Москве'.", "I live in Moscow."),
+            ru(1, 10, "Direct objects: the accusative", "verb + accusative (-а → -у)", "Feminine -а/-я become -у/-ю; masculine and neuter things don't change.",
+                "Я люблю' му'зыку.", "I love music."),
+            ru(1, 11, "Having: у меня есть", "у + genitive + есть + noun", "Russian says “by me there is” instead of “I have”.",
+                "У меня' есть брат.", "I have a brother."),
+            ru(1, 12, "Adjectives agree with nouns", "новый / новая / новое / новые", "Adjectives take the noun's gender, number and case.",
+                "Э'то о'чень интере'сная кни'га.", "This is a very interesting book."),
+            ru(1, 13, "Past tense", "-л · -ла · -ло · -ли", "Past verbs agree in gender and number, not person.",
+                "Вчера' я был до'ма, а она' была' на рабо'те.", "Yesterday I was at home and she was at work."),
+            ru(1, 14, "Going: идти and ехать", "идти (on foot) · ехать (by vehicle)", "Russian always says how you're going.",
+                "Я иду' в магази'н.", "I'm going (walking) to the shop."),
+            ru(1, 15, "Numbers with nouns", "1 стол · 2–4 стола · 5+ столов", "After 2–4 the noun is genitive singular, after 5 and up genitive plural.",
+                "Э'то сто'ит пять рубле'й.", "That costs five roubles."),
+            ru(1, 16, "Liking: мне нравится", "кому (dative) + нравится + что", "The thing you like is the subject; you're in the dative.",
+                "Мне нра'вится э'тот го'род.", "I like this city."),
+            ru(1, 17, "Days and clock time", "в понедельник · в пять часов", "в + accusative for days and hours.",
+                "В понеде'льник я рабо'таю.", "I work on Mondays."),
+
+            // ------------------------------------------------------------ A2: the cases
+            ru(2, 1, "Genitive: absence and quantity", "нет + genitive · много / мало + genitive", "What there isn't, and how much there is.",
+                "У меня' нет вре'мени.", "I have no time."),
+            ru(2, 2, "Genitive: possession and “of”", "noun + genitive", "The owner comes after: машина брата “the brother's car”.",
+                "Э'то маши'на моего' бра'та.", "This is my brother's car."),
+            ru(2, 3, "Dative: to and for someone", "дать / сказать / звонить + dative", "The person who receives something.",
+                "Я дал кни'гу дру'гу.", "I gave the book to a friend."),
+            ru(2, 4, "Instrumental: with and by means of", "с + instrumental · писать ручкой", "Together with someone or something, and the tool you use.",
+                "Я пью чай с молоко'м.", "I drink tea with milk."),
+            ru(2, 5, "Instrumental with быть, стать, работать", "работать / стать + instrumental", "Jobs and roles: работать врачом, стать учителем.",
+                "Он рабо'тает врачо'м.", "He works as a doctor."),
+            ru(2, 6, "Accusative of people and animals", "animate masculine accusative = genitive", "A masculine person or animal as object takes -а/-я: вижу брата.",
+                "Ты зна'ешь моего' бра'та?", "Do you know my brother?"),
+            ru(2, 7, "Aspect: imperfective and perfective", "читать / прочитать", "Imperfective for the process or a habit; perfective for one completed result.",
+                "Я до'лго чита'л, но так и не прочита'л кни'гу.", "I read for a long time but never finished the book."),
+            ru(2, 8, "The future", "буду + imperfective · perfective present form", "Two futures: “will be doing” and “will get done”.",
+                "За'втра я бу'ду рабо'тать, а пото'м позвоню' тебе'.", "Tomorrow I'll be working, and then I'll call you."),
+            ru(2, 9, "The imperative", "читай(те) · скажи(те)", "Commands and requests; -те for вы.",
+                "Скажи'те, пожа'луйста, где метро'?", "Excuse me, where's the metro?"),
+            ru(2, 10, "Reflexive verbs in -ся", "просыпаться · учиться · нравиться", "-ся after consonants, -сь after vowels.",
+                "Я просыпа'юсь в семь часо'в.", "I wake up at seven."),
+            ru(2, 11, "Where to versus where", "куда: в / на + accusative · где: в / на + prepositional", "The same prepositions, different cases for motion and location.",
+                "Я иду' на рабо'ту.", "I'm going to work."),
+            ru(2, 12, "Going regularly: ходить and ездить", "ходить / ездить (round trips, habits)", "Multidirectional verbs for going and coming back, or going often.",
+                "Ка'ждый день я хожу' в спортза'л.", "I go to the gym every day."),
+            ru(2, 13, "Comparatives", "больше · интереснее · чем", "Short comparative forms, with чем or a genitive.",
+                "Москва' бо'льше, чем Петербу'рг.", "Moscow is bigger than St Petersburg."),
+            ru(2, 14, "Must, may, mustn't", "мне + надо / нужно / можно / нельзя + infinitive", "Impersonal modals with the person in the dative.",
+                "Мне на'до рабо'тать.", "I have to work."),
+            ru(2, 15, "Pronouns in every case", "я → меня · мне · мной", "Personal pronouns change with the case.",
+                "Позвони' мне за'втра.", "Call me tomorrow."),
+            ru(2, 16, "Relative clauses with который", "noun, который + clause", "который takes the gender of its noun and the case of its own clause.",
+                "Э'то фильм, кото'рый я смотре'л вчера'.", "That's the film I watched yesterday."),
+            ru(2, 17, "что, потому что, если", "Я думаю, что … · потому что … · если …", "Joining clauses: “that”, “because”, “if”.",
+                "Я ду'маю, что он прав.", "I think he's right."),
+
+            // ------------------------------------------------------------ B1: aspect, motion, conditions
+            ru(3, 1, "Prefixed verbs of motion", "при- · у- · в- · вы- · пере- · под- + идти / ехать", "Prefixes add the direction: arrive, leave, enter, exit, cross, approach.",
+                "Он вы'шел из до'ма в во'семь.", "He left the house at eight."),
+            ru(3, 2, "Aspect in commands", "do: perfective · don't: imperfective", "Positive one-off commands are usually perfective; negative ones imperfective.",
+                "Не открыва'й окно', на у'лице хо'лодно.", "Don't open the window, it's cold outside."),
+            ru(3, 3, "Conditional with бы", "если бы + past, past + бы", "Unreal conditions: one form for present and past.",
+                "Е'сли бы у меня' бы'ло вре'мя, я бы пое'хал на мо'ре.", "If I had time, I'd go to the seaside."),
+            ru(3, 4, "Purpose with чтобы", "чтобы + infinitive", "“In order to”, when the subject stays the same.",
+                "Я учу' ру'сский, что'бы чита'ть Толсто'го.", "I'm learning Russian to read Tolstoy."),
+            ru(3, 5, "Wanting someone to do something", "хочу, чтобы + past tense", "With a different subject, чтобы takes the past form.",
+                "Я хочу', что'бы ты пришёл.", "I want you to come."),
+            ru(3, 6, "свой", "свой / своя / своё / свои", "“One's own”: refers back to the subject of the clause.",
+                "Он рассказа'л о свое'й рабо'те.", "He talked about his (own) job."),
+            ru(3, 7, "себя", "себя · себе · собой", "The reflexive pronoun “oneself” (no nominative).",
+                "Расскажи'те о себе'.", "Tell us about yourself."),
+            ru(3, 8, "Superlatives", "самый + adjective", "“The most …”.",
+                "Э'то са'мое краси'вое ме'сто в го'роде.", "This is the most beautiful place in town."),
+            ru(3, 9, "Indefinite pronouns: -то and -нибудь", "кто-то · что-нибудь", "-то: someone specific but unknown; -нибудь: anyone at all.",
+                "Тебе' кто'-нибудь звони'л?", "Did anyone call you?"),
+            ru(3, 10, "Negative pronouns: никто не", "ни- pronoun + не + verb", "Russian needs both negatives.",
+                "Я никого' не ви'дел.", "I didn't see anyone."),
+            ru(3, 11, "Time: через, назад, за, на", "через час · час назад · за час · на час", "In an hour, an hour ago, within an hour, for an hour.",
+                "Я верну'сь че'рез час.", "I'll be back in an hour."),
+            ru(3, 12, "Genitive plural", "-ов · -ей · zero ending", "The hardest ending: столов, друзей, книг.",
+                "У нас мно'го друзе'й.", "We have a lot of friends."),
+            ru(3, 13, "Verbs that take a case", "помогать + dative · бояться + genitive · заниматься + instrumental", "Learn each verb with its case.",
+                "Я бою'сь соба'к.", "I'm afraid of dogs."),
+            ru(3, 14, "Short adjectives", "рад · готов · должен · прав", "Predicate forms with their own meanings.",
+                "Мы ра'ды вас ви'деть.", "We're glad to see you."),
+            ru(3, 15, "Reported speech", "сказал, что … · спросил, … ли …", "No tense shift; yes/no questions with ли.",
+                "Она' спроси'ла, придёт ли он.", "She asked whether he'd come."),
+            ru(3, 16, "Dates", "пятого мая · в 2020 году", "The day as a genitive ordinal; years with в + prepositional.",
+                "Я роди'лся пя'того ма'я.", "I was born on the fifth of May."),
+
+            // ------------------------------------------------------------ B2: participles and style
+            ru(4, 1, "Active participles", "читающий · читавший", "“Who is reading / who was reading”, mostly written.",
+                "Челове'к, чита'ющий газе'ту, — мой сосе'д.", "The man reading the newspaper is my neighbour."),
+            ru(4, 2, "Passive participles", "прочитанный · построен", "Long forms describe; short forms make the passive.",
+                "Э'тот дом был постро'ен сто лет наза'д.", "This house was built a hundred years ago."),
+            ru(4, 3, "Verbal adverbs", "читая · прочитав", "“While doing” and “having done”, with the same subject.",
+                "Прочита'в письмо', она' запла'кала.", "Having read the letter, she burst into tears."),
+            ru(4, 4, "Passive with -ся", "imperfective verb + -ся", "Processes: дом строится “the house is being built”.",
+                "Мост стро'ится уже' два го'да.", "The bridge has been under construction for two years."),
+            ru(4, 5, "Impersonal sentences", "мне холодно · мне не спится", "No subject; the person in the dative.",
+                "Мне не спи'тся.", "I can't sleep."),
+            ru(4, 6, "Concession: хотя, несмотря на", "хотя + clause · несмотря на + accusative", "“Although” and “despite”.",
+                "Несмотря' на дождь, мы пошли' гуля'ть.", "Despite the rain, we went for a walk."),
+            ru(4, 7, "Time clauses: пока, пока не, как только", "пока … · пока не … · как только …", "“While”, “until”, “as soon as”.",
+                "Подожди', пока' я не верну'сь.", "Wait until I get back."),
+            ru(4, 8, "Whatever, however: что бы ни", "что / как / где бы ни + past", "“Whatever happens”, “however hard”.",
+                "Что бы ни случи'лось, я тебе' помогу'.", "Whatever happens, I'll help you."),
+            ru(4, 9, "Word order and emphasis", "known → new", "Free word order: the new information comes last.",
+                "Кни'гу написа'л Пу'шкин.", "The book was written by Pushkin."),
+            ru(4, 10, "Particles же, ведь, разве", "же · ведь · разве · -ка", "Small words for attitude, insistence and surprise.",
+                "Я же тебе' говори'л!", "I told you so!"),
+            ru(4, 11, "Aspect: an undone result", "imperfective past = done and undone", "The imperfective can mean something happened but was reversed.",
+                "Кто открыва'л окно'? Здесь хо'лодно.", "Who opened the window? It's cold in here."),
+            ru(4, 12, "Cause: из-за, благодаря, от", "из-за (bad) · благодаря (good) · от (feelings)", "Different prepositions for different kinds of cause.",
+                "Благодаря' тебе' я сдал экза'мен.", "Thanks to you, I passed the exam."),
+            ru(4, 13, "Prefixes on other verbs", "до- · пере- · за- · по- · про-", "Finishing, redoing, starting, doing a bit, doing for a while.",
+                "Я дочита'л кни'гу до конца'.", "I read the book to the end."),
+            ru(4, 14, "Formal style", "являться + instrumental · в течение · в связи с", "Bookish verbs and prepositions of written Russian.",
+                "Москва' явля'ется столи'цей Росси'и.", "Moscow is the capital of Russia."),
+        ),
+    )
+
+    val all: Map<Lang, Roadmap> = mapOf(Lang.ZH to mandarin, Lang.RU to russian)
 
     fun lesson(id: String): RoadmapLesson? = all.values.firstNotNullOfOrNull { r -> r.lessons.firstOrNull { it.id == id } }
     fun of(lang: Lang): Roadmap? = all[lang]

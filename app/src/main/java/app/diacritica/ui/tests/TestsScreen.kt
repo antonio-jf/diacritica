@@ -400,6 +400,15 @@ private fun ResultView(vm: TestsViewModel, a: TestAttempt, t: TestSet, reviewing
                     Gap(12.dp)
                     a.langs.forEach { l -> LangScore(l, r.scoreFor(l)) }
                 }
+                if (app.diacritica.grammar.RoadmapProgress.lessonForTest(a.testId) != null) {
+                    Gap(10.dp)
+                    val passed = r.score > app.diacritica.grammar.RoadmapProgress.PASS_SCORE
+                    Text(
+                        if (passed) "Over ${app.diacritica.grammar.RoadmapProgress.PASS_SCORE}%: this lesson is marked as learned in your Roadmap."
+                        else "Score over ${app.diacritica.grammar.RoadmapProgress.PASS_SCORE}% to mark this lesson as learned in your Roadmap.",
+                        style = captionStyle(if (passed) c.accent else c.inkMuted),
+                    )
+                }
                 if (r.summary.isNotBlank()) {
                     Gap(12.dp)
                     Text(InlineMarkdown.render(r.summary, c.ink), style = bodyStyle(size = 15.sp))

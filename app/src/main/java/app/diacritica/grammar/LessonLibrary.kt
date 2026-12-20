@@ -70,14 +70,14 @@ class LessonLibrary(
     /**
      * Writes and keeps a full lesson on [request] in [lang], returning its key (for Lesson of the day, which
      * shows its own progress instead of Grammar's "Ask for a lesson" card). [hsk] overrides the learner's
-     * Mandarin level (Roadmap lessons are written at their own HSK level).
+     * Mandarin level and [level] the CEFR level (Roadmap lessons are written at their own level).
      */
-    suspend fun askNow(request: String, lang: app.diacritica.data.Lang, hsk: Int? = null): Result<String> {
+    suspend fun askNow(request: String, lang: app.diacritica.data.Lang, hsk: Int? = null, level: String? = null): Result<String> {
         val s = settings.settings.first()
         val result = when {
             s.geminiKey.isBlank() -> Result.failure(GeminiClient.GeminiException("Lessons are written by Gemini: add your API key in Settings › Rehearse."))
             !isOnline() -> Result.failure(GeminiClient.GeminiException("You're offline. Connect once to write this lesson; after that it's kept."))
-            else -> runCatching { LessonWriter.ask(gemini, s.geminiKey, s.geminiModel, request, lang, s.storyLevel, hsk ?: s.storyHsk) }
+            else -> runCatching { LessonWriter.ask(gemini, s.geminiKey, s.geminiModel, request, lang, level ?: s.storyLevel, hsk ?: s.storyHsk) }
         }
         return result.map { l ->
             val key = LessonWriter.key(l)

@@ -54,4 +54,40 @@ class RoadmapsTest {
         val r = l.request(zh.levelName(l.level))
         assertTrue(r.contains("把") && r.contains("HSK 3"))
     }
+
+    private val ru = Roadmaps.russian
+
+    @Test fun russianCoversA1ToB2() {
+        assertEquals(listOf("A1", "A2", "B1", "B2"), ru.levelNames)
+        ru.levels.forEach { lv ->
+            val code = ru.levelName(lv).lowercase()
+            assertEquals((1..ru.inLevel(lv).size).map { "ru-$code-%02d".format(it) }, ru.inLevel(lv).map { it.id })
+            assertTrue(ru.inLevel(lv).size >= 10)
+        }
+        assertEquals(Lang.RU, ru.lessons.first().lang)
+        assertEquals(ru, Roadmaps.of(Lang.RU))
+    }
+
+    @Test fun russianReadingHasStressMarksAndExampleIsPlain() {
+        val cyr = Regex("\\p{IsCyrillic}")
+        ru.lessons.forEach { l ->
+            assertTrue(l.id, cyr.containsMatchIn(l.example) && l.translation.isNotBlank() && l.pattern.isNotBlank())
+            assertTrue("${l.id}: no ' left", !l.reading.contains("'") && !l.example.contains('\u0301'))
+            assertEquals(l.id, l.example, l.reading.replace("\u0301", ""))
+        }
+        assertEquals("Я студе\u0301нт.", Roadmaps.lesson("ru-a1-01")!!.reading)
+        assertTrue(ru.lessons.count { '\u0301' in it.reading } > 50)
+    }
+
+    @Test fun russianRequestNamesTheCefrLevel() {
+        val l = Roadmaps.lesson("ru-b1-03")!!
+        assertTrue(l.request(ru.levelName(l.level)).contains("B1 (CEFR) Russian"))
+    }
+
+    @Test fun onlyTestsOverSeventyPercentMarkALessonLearned() {
+        assertEquals("zh-h2-07", RoadmapProgress.lessonForTest(RoadmapProgress.testId("zh-h2-07")))
+        assertNull(RoadmapProgress.lessonForTest("lesson-ba-sentences"))
+        assertNull(RoadmapProgress.lessonForTest("roadmap-"))
+        assertEquals(70, RoadmapProgress.PASS_SCORE)
+    }
 }
