@@ -5,6 +5,7 @@ package app.diacritica.ui.settings
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,7 +36,7 @@ private fun mb(b: Long) = "%.1f MB".format(b / 1_048_576.0)
  * "up to date" and idle states (for Home, which only shows something when there is news).
  */
 @Composable
-fun UpdatePanel(state: UpdateState, updater: Updater, compact: Boolean, modifier: Modifier = Modifier) {
+fun UpdatePanel(state: UpdateState, updater: Updater, compact: Boolean, modifier: Modifier = Modifier, onTap: (() -> Unit)? = null) {
     val c = Diacritica.colors
     val uri = LocalUriHandler.current
     if (compact && (state is UpdateState.Idle || state is UpdateState.Checking || state is UpdateState.UpToDate)) return
@@ -43,7 +44,10 @@ fun UpdatePanel(state: UpdateState, updater: Updater, compact: Boolean, modifier
     val shape = RoundedCornerShape(Diacritica.shapes.card.coerceIn(8.dp, 14.dp))
     Column(
         modifier.fillMaxWidth().clip(shape).background(if (compact) c.accentSoft.copy(alpha = 0.5f) else c.surface)
-            .border(1.dp, if (compact) c.accent.copy(alpha = 0.5f) else c.line, shape).padding(14.dp),
+            .border(1.dp, if (compact) c.accent.copy(alpha = 0.5f) else c.line, shape)
+            // Tapping the version repeatedly unlocks Settings › Debug (like Android's build number); no ripple.
+            .then(if (onTap != null) Modifier.clickable(interactionSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, onClick = onTap) else Modifier)
+            .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         when (state) {

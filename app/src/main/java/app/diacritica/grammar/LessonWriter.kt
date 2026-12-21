@@ -160,7 +160,7 @@ object LessonWriter {
 
     suspend fun ask(gemini: GeminiClient, apiKey: String, model: String, request: String, lang: Lang, level: String, hsk: Int): Lesson {
         val out = gemini.generateJson(apiKey, model, requestPrompt(request, lang, level, hsk), schema(withTitle = true), SYSTEM)
-        val base = Lesson(title = request.trim().take(60), lang = lang, why = "You asked: " + request.trim(), explanation = "")
+        val base = Lesson(title = request.trim().take(60), lang = lang, explanation = "", prompt = request.trim())
         return parse(out, base) ?: throw GeminiClient.GeminiException("Gemini didn't return a usable lesson. Try again.")
     }
 }

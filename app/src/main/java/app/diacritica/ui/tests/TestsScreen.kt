@@ -65,6 +65,7 @@ import app.diacritica.settings.AppSettings
 import app.diacritica.tests.AnswerReview
 import app.diacritica.tests.AttemptStatus
 import app.diacritica.tests.Lesson
+import app.diacritica.tests.shownWhy
 import app.diacritica.tests.TestAttempt
 import app.diacritica.tests.TestScoring
 import app.diacritica.tests.TestSet
@@ -499,7 +500,8 @@ internal fun LessonCard(
         // Select a word to look it up, or any part to ask about it.
         app.diacritica.ui.chat.Askable("the lesson “${lesson.title}”") {
           Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (lesson.why.isNotBlank()) Text(lesson.why, style = captionStyle(c.accent))
+            if (lesson.shownWhy.isNotBlank()) Text(lesson.shownWhy, style = captionStyle(c.accent))
+            app.diacritica.ui.grammar.GeminiPromptBox(lesson)
             Text(app.diacritica.ui.components.withTonedPinyin(InlineMarkdown.render(lesson.explanation, c.ink), lesson.lang), style = bodyStyle(size = 15.sp))
             if (lesson.examples.isNotEmpty()) {
                 Gap(2.dp)

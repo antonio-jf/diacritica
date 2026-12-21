@@ -1,6 +1,7 @@
 package app.diacritica.ui.tests
 
 import app.diacritica.tests.TestRequest
+import app.diacritica.tests.shownWhy
 import app.diacritica.tests.TestGenerator
 import app.diacritica.undo.deleteTestAttempt
 import androidx.lifecycle.ViewModel
@@ -122,7 +123,7 @@ class TestsViewModel(private val c: AppContainer) : ViewModel() {
                 id = "book", title = lesson.title,
                 level = app.diacritica.rehearse.Difficulty.band(s.rehearseLevel).cefrLabel.take(2),
                 hsk = app.diacritica.rehearse.Difficulty.band(s.rehearseZhLevel).hsk,
-                focus = "mixed", description = lesson.why, items = emptyList(),
+                focus = "mixed", description = lesson.shownWhy, items = emptyList(),
             )
             // A Roadmap lesson's practice gets its own test id, so a good score can tick the lesson (see submit).
             val roadmapId = c.roadmap.lessonForKey(app.diacritica.grammar.LessonWriter.key(lesson))
