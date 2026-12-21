@@ -41,7 +41,7 @@ object TestBank {
         title = "Practice: " + lesson.title,
         level = from.level, hsk = from.hsk,
         focus = lesson.title,
-        description = lesson.why,
+        description = lesson.shownWhy,
         items = lesson.practice.map { TestItem(it, it) },
     )
 }
@@ -90,7 +90,18 @@ data class Lesson(
     /** A rule of thumb to remember it by. */
     val tip: String = "",
     val full: Boolean = false,
+    /** What Gemini was asked for a lesson written on request (Roadmap, Lesson of the day, Ask for a lesson…). Shown only with Settings › Debug › Show Gemini prompts. */
+    val prompt: String = "",
 )
+
+/** Lessons written on request used to keep their Gemini request in [Lesson.why] as "You asked: …". */
+private const val ASKED = "You asked: "
+
+/** The line under the title: why this lesson exists, never the Gemini request. */
+val Lesson.shownWhy: String get() = if (why.startsWith(ASKED)) "" else why
+
+/** The Gemini request behind the lesson, if it was written on request. */
+val Lesson.promptText: String get() = prompt.ifBlank { if (why.startsWith(ASKED)) why.removePrefix(ASKED) else "" }
 
 /** The review of one answer: [item] is the sentence index (0-based). */
 @Serializable

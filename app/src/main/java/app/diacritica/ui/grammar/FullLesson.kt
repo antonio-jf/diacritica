@@ -39,6 +39,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.diacritica.data.Lang
 import app.diacritica.tests.Lesson
+import app.diacritica.tests.shownWhy
+import app.diacritica.tests.promptText
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.diacritica.tests.LessonExample
 import app.diacritica.ui.components.Gap
 import app.diacritica.ui.components.InlineMarkdown
@@ -105,6 +108,25 @@ internal fun LessonExampleRow(e: LessonExample, lang: Lang?, onSpeak: (Lang, Str
     }
 }
 
+/** Settings › Debug › Show Gemini prompts: what Gemini was asked for this lesson. Nothing otherwise. */
+@Composable
+internal fun GeminiPromptBox(l: Lesson) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val settings = androidx.compose.runtime.remember { (context.applicationContext as app.diacritica.DiacriticaApp).container.settings }
+    val show by settings.settings.collectAsStateWithLifecycle(initialValue = null)
+    val prompt = l.promptText
+    if (show?.showPrompts != true || prompt.isBlank()) return
+    val c = Diacritica.colors
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).border(1.dp, c.line, RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 8.dp),
+    ) {
+        Text("Gemini prompt (debug)", style = captionStyle(c.accent))
+        androidx.compose.foundation.text.selection.SelectionContainer {
+            Text(prompt, style = captionStyle().copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, fontSize = 12.sp))
+        }
+    }
+}
+
 /** A full lesson as its own page. */
 @Composable
 internal fun FullLessonPage(l: Lesson, onBack: () -> Unit, onSpeak: (Lang, String) -> Unit, onPractise: (Lesson) -> Unit) =
@@ -127,7 +149,8 @@ private fun FullLessonPageContent(l: Lesson, onBack: () -> Unit, onSpeak: (Lang,
                 l.lang?.let { LangBadge(it); Spacer(Modifier.width(10.dp)) }
                 Text(l.title, style = titleStyle().copy(fontSize = 22.sp), modifier = Modifier.weight(1f))
             }
-            if (l.why.isNotBlank()) Text(l.why, style = captionStyle(c.accent))
+            if (l.shownWhy.isNotBlank()) Text(l.shownWhy, style = captionStyle(c.accent))
+            GeminiPromptBox(l)
             Text(withTonedPinyin(InlineMarkdown.render(l.explanation, c.ink), l.lang), style = bodyStyle(size = 16.sp))
             if (l.pattern.isNotBlank()) {
                 Column(

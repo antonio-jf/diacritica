@@ -86,6 +86,17 @@ fun SettingsScreen(
     var autoUpdate by remember { mutableStateOf(vm.updater.autoCheck) }
     var query by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
     val searching = query.isNotBlank()
+    // Tapping the version 7 times shows Settings › Debug, like Android's build number.
+    val context = LocalContext.current
+    val versionTaps = remember { VersionTaps() }
+    val onVersionTap: () -> Unit = {
+        when (val r = versionTaps.tap(s.debugOptions, android.os.SystemClock.elapsedRealtime())) {
+            is VersionTaps.Result.Steps -> versionTaps.toast(context, if (r.left == 1) "1 more tap to show debug options" else "${r.left} more taps to show debug options")
+            VersionTaps.Result.Unlocked -> { vm.setDebugOptions(true); open = open + "debug"; versionTaps.toast(context, "Debug options are now shown at the bottom of Settings") }
+            VersionTaps.Result.AlreadyOn -> versionTaps.toast(context, "Debug options are already shown")
+            VersionTaps.Result.None -> Unit
+        }
+    }
 
     LazyColumn(Modifier.fillMaxSize()) {
         item {
@@ -284,11 +295,28 @@ fun SettingsScreen(
         if (section("updates", "App updates", updateSummary, open, toggle, query)) {
             item {
                 Column(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 10.dp)) {
-                    UpdatePanel(update, vm.updater, compact = false, modifier = Modifier.padding(horizontal = 20.dp))
+                    UpdatePanel(update, vm.updater, compact = false, modifier = Modifier.padding(horizontal = 20.dp), onTap = onVersionTap)
                     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("Check for updates by itself (once a day)", style = bodyStyle(size = 14.sp), modifier = Modifier.weight(1f))
                         androidx.compose.material3.Switch(checked = autoUpdate, onCheckedChange = { autoUpdate = it; vm.updater.autoCheck = it })
                     }
+                }
+            }
+        }
+
+        // ------------------------------------------------ Debug (hidden until the version is tapped 7 times)
+        if (s.debugOptions && section("debug", "Debug", if (s.showPrompts) "Showing Gemini prompts" else "Options for testing the app", open, toggle, query)) {
+            item {
+                Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                    SwitchRow(
+                        "Show Gemini prompts",
+                        "In lessons written on request (Roadmap, Lesson of the day, Ask for a lesson…), show what Gemini was asked.",
+                        s.showPrompts, vm::setShowPrompts,
+                    )
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
+                        PolyButton("Hide debug options", { vm.setDebugOptions(false); open = open - "debug"; versionTaps.reset() }, primary = false)
+                    }
+                    Text("Tap the version in App updates 7 times to show them again.", style = captionStyle(), modifier = Modifier.padding(horizontal = 20.dp))
                 }
             }
         }
@@ -306,7 +334,7 @@ fun SettingsScreen(
                 style = captionStyle(), modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
             )
         }
-        if (searching && SETTINGS_KEYWORDS.keys.none { settingsMatch(query.trim(), (SECTION_TITLES[it] ?: "") + " " + SETTINGS_KEYWORDS[it]) }) item {
+        if (searching && SETTINGS_KEYWORDS.keys.filter { it != "debug" || s.debugOptions }.none { settingsMatch(query.trim(), (SECTION_TITLES[it] ?: "") + " " + SETTINGS_KEYWORDS[it]) }) item {
             Text("No settings match “${query.trim()}”.", style = captionStyle(), modifier = Modifier.padding(20.dp))
         }
         item { Gap(24.dp) }
@@ -631,11 +659,12 @@ private val SETTINGS_KEYWORDS = mapOf(
     "backup" to "backup back up restore automatic daily folder drive file export import",
     "updates" to "update updates version github install check new release",
     "data" to "data packs download dictionary sentences translation models voices",
+    "debug" to "debug developer prompts gemini testing",
 )
 private val SECTION_TITLES = mapOf(
     "appearance" to "Appearance", "layouts" to "Layouts", "home" to "Home", "bottombar" to "Bottom bar",
     "languages" to "Languages", "rehearse" to "Rehearse", "review" to "Review and speech",
-    "backup" to "Backup and restore", "updates" to "App updates", "data" to "Data packs",
+    "backup" to "Backup and restore", "updates" to "App updates", "data" to "Data packs", "debug" to "Debug",
 )
 
 /** Every word of the query appears in [text] (case and accents ignored, prefixes count). */
