@@ -58,7 +58,7 @@ android {
         versionCode = commitCount
         // 1.0 is the first stable line (2026-11-16). The last number stays the commit count: the in-app updater
         // compares it, so it must keep growing across lines (0.3.105 → 1.0.107 …).
-        versionName = "1.0.$commitCount"
+        versionName = "1.1.$commitCount"
     }
 
     buildTypes {
