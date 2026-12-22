@@ -103,7 +103,6 @@ import app.diacritica.ui.theme.Fonts
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
-import java.text.BreakIterator
 
 /** Reading one of your books: one chapter at a time, tap a word for the dictionary. */
 @Composable
@@ -306,7 +305,7 @@ fun BookReaderScreen(
                     Paragraph(
                         p, lang, style, size, wordMarks, settings, vm,
                         highlights = highlights["${st.chapter}:${p.idx}"].orEmpty(),
-                        mark = word?.takeIf { it.sentence.isNotEmpty() && p.text.contains(it.sentence) }?.token,
+                        mark = word?.takeIf { it.sentence.isNotEmpty() && p.text.contains(it.sentence.trim('…')) }?.token,
                         selected = null, selecting = selecting,
                     )
                     marksHere[p.idx]?.let { BookmarkRibbons(it, Modifier.matchParentSize()) }
@@ -442,16 +441,8 @@ private fun BookmarkRibbons(within: List<Float>, modifier: Modifier) {
 
 private val wordPattern = Regex("[\\p{L}\\p{M}'’-]+")
 
-/** The sentence of [text] around character [offset] (saved with a word as its context). */
-internal fun sentenceAround(text: String, offset: Int, lang: Lang): String {
-    if (text.isEmpty()) return ""
-    val it = BreakIterator.getSentenceInstance(lang.locale)
-    it.setText(text)
-    val o = offset.coerceIn(0, text.length - 1)
-    val end = it.following(o).let { e -> if (e == BreakIterator.DONE) text.length else e }
-    val start = it.previous().let { s -> if (s == BreakIterator.DONE) 0 else s }
-    return text.substring(start.coerceAtMost(end), end).trim().replace('\n', ' ')
-}
+/** The sentence of [text] around character [offset], trimmed around the word when it's long (saved with a word as its context). */
+internal fun sentenceAround(text: String, offset: Int, lang: Lang): String = app.diacritica.data.Passage.around(text, offset, lang.locale)
 
 @Composable
 private fun Paragraph(

@@ -97,7 +97,8 @@ class WordLookup(
     fun openAt(text: String, offset: Int, lang: Lang?) {
         if (text.isEmpty()) return
         val i = offset.coerceIn(0, text.length - 1)
-        val sentence = text.trim()
+        // Only the sentence around the word, trimmed when it's long (it's shown in the sheet and saved with the word).
+        val sentence = app.diacritica.data.Passage.around(text, i, (lang ?: Lang.EN).locale)
         if (app.diacritica.ui.theme.Han.isHan(text[i].code)) {
             scope.launch {
                 val s = c.settings.settings.first()

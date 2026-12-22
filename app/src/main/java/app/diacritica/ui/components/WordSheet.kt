@@ -145,7 +145,8 @@ fun WordSheetBody(
 
         if (!sentence.isNullOrBlank()) {
             Gap(14.dp); Hairline(); Gap(10.dp)
-            Text(sentence, style = bodyStyle(size = 14.sp))
+            // Long passages (e.g. a word saved before trimming existed) are cut to the part around the word.
+            Text(androidx.compose.runtime.remember(sentence, token) { app.diacritica.data.Passage.snippet(sentence, token) }, style = bodyStyle(size = 14.sp))
             if (!sentenceTranslation.isNullOrBlank()) {
                 Text(sentenceTranslation, style = bodyStyle(c.inkMuted, 14.sp).copy(fontStyle = FontStyle.Italic))
             }
