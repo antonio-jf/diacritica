@@ -4,6 +4,7 @@
 
 Quality-of-life improvements on top of everything below.
 
+- Fix (lessons): Mandarin examples could show their pinyin twice, once word by word and again in brackets ("tā zhèngzài kàn shū ne . (Tā zhèngzài kànshū ne.)"). Now shown once, as a normal sentence, also in lessons written before the fix.
 - Word sheet: when you look up a word in a long passage (a Book paragraph that runs for a page, a long Rehearse or Review sentence), the sheet no longer shows the whole passage. It shows the word's sentence, and when that sentence is long, about two lines around the word, cut at a comma or between words and marked with "…". Words saved this way keep the same short context. Words saved earlier with a long passage are shown trimmed too.
 
 ## 1.0 updates (1.0.108 – 2026-12-21)

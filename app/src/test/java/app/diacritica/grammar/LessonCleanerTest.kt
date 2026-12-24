@@ -39,4 +39,15 @@ class LessonCleanerTest {
         assertEquals("èr líng èr sān nián wǔ yuè liù hào", e.reading)
         assertEquals("2023年5月6号", e.text)
     }
+
+    @Test fun readingGivenTwiceIsShownOnce() {
+        // From the user's screenshot (HSK 2 · 正在……呢).
+        assertEquals("Tā zhèngzài kànshū ne.", LessonCleaner.reading("tā zhèngzài kàn shū ne . (Tā zhèngzài kànshū ne.)"))
+        assertEquals("Dìdi zhèngzài tīng yīnyuè.", LessonCleaner.reading("dìdi zhèngzài tīng yīnyuè . (Dìdi zhèngzài tīng yīnyuè.)"))
+        assertEquals("Tāmen zài mǎi dōngxi ne.", LessonCleaner.reading("tāmen zài mǎi dōngxi ne . (Tāmen zài mǎi dōngxi ne.)"))
+        assertEquals("Wǒ hěn hǎo.", LessonCleaner.reading("Wǒ hěn hǎo. Wǒ hěn hǎo."))
+        // A real bracket stays.
+        assertEquals("Nǐ hǎo! (said ní hǎo)", LessonCleaner.reading("Nǐ hǎo! (said ní hǎo)"))
+        assertEquals("Māma mà mǎ ma?", LessonCleaner.reading("Māma mà mǎ ma?"))
+    }
 }

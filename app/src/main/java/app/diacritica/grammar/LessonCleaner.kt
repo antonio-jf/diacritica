@@ -54,8 +54,33 @@ object LessonCleaner {
      */
     fun reading(s: String): String {
         val parts = pieces(s, base)
-        if (parts.size == 1 && parts[0].length == s.length) return s
-        return parts.map { it.replace(loose, "").trim() }.filter { p -> p.any { it.isLetter() } }.maxByOrNull { it.length }.orEmpty()
+        val one = if (parts.size == 1 && parts[0].length == s.length) s
+        else parts.map { it.replace(loose, "").trim() }.filter { p -> p.any { it.isLetter() } }.maxByOrNull { it.length }.orEmpty()
+        return once(one)
+    }
+
+    /** Letters only, lower case: "Tā zhèngzài kànshū ne." and "tā zhèngzài kàn shū ne ." are the same reading. */
+    private fun key(s: String) = s.filter { it.isLetter() }.lowercase()
+
+    private val inParens = Regex("""^(.*?)\s*[(（]\s*([^()（）]+?)\s*[)）]\s*[.。]?$""")
+
+    /**
+     * A reading given twice: word by word and then again as a sentence in brackets
+     * ("tā zhèngzài kàn shū ne . (Tā zhèngzài kànshū ne.)"), or simply repeated. Keeps one copy, the bracketed
+     * (properly written) one when there is one.
+     */
+    fun once(s: String): String {
+        inParens.find(s)?.let { m ->
+            val (a, b) = m.destructured
+            if (key(a).isNotEmpty() && key(a) == key(b)) return b.trim()
+        }
+        val k = key(s)
+        if (k.length >= 2 && k.length % 2 == 0 && k.substring(0, k.length / 2) == k.substring(k.length / 2)) {
+            // Cut at the space where the letters before equal the letters after.
+            s.indices.filter { s[it].isWhitespace() }.firstOrNull { key(s.substring(0, it)) == key(s.substring(it)) }
+                ?.let { i -> return s.substring(i).trim().ifEmpty { s } }
+        }
+        return s
     }
 
     fun clean(l: Lesson): Lesson {
