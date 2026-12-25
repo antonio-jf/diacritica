@@ -68,7 +68,7 @@ object LessonWriter {
         appendLine("- sections: 3–5 sections, each one use, form or exception (regular cases first, then irregular forms, " +
             "special cases, register). Each: heading (a few words); text (3–6 sentences explaining it); examples: 2–3 new " +
             "sentences in $name, each with translation (English), " +
-            (if (lang == Lang.ZH) "reading (pinyin with tone marks), " else "reading (empty), ") +
+            (if (lang == Lang.ZH) "reading (the sentence's pinyin with tone marks, written once as a normal sentence, e.g. \"Tā zhèngzài kànshū ne.\"; not word by word, no brackets), " else "reading (empty), ") +
             "and note (one sentence pointing at what the example shows).")
         appendLine("- pitfalls: 3–4 mistakes English or Spanish speakers typically make with this: wrong, right, note (why).")
         appendLine("- contrast: 3–5 sentences on how English and Spanish express the same idea, and where Spanish helps or misleads.")

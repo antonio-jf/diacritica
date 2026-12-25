@@ -1,13 +1,9 @@
 # Changelog
 
-## 1.1 (from 2026-12-22)
+## Unreleased
 
-Quality-of-life improvements on top of everything below.
-
+- Fix (lessons): Mandarin examples could show their pinyin twice, once word by word and again in brackets ("tā zhèngzài kàn shū ne . (Tā zhèngzài kànshū ne.)"). Now shown once, as a normal sentence, also in lessons written before the fix.
 - Word sheet: when you look up a word in a long passage (a Book paragraph that runs for a page, a long Rehearse or Review sentence), the sheet no longer shows the whole passage. It shows the word's sentence, and when that sentence is long, about two lines around the word, cut at a comma or between words and marked with "…". Words saved this way keep the same short context. Words saved earlier with a long passage are shown trimmed too.
-
-## 1.0 updates (1.0.108 – 2026-12-21)
-
 - Dictionary: picking a meaning no longer means scrolling a sideways row of cut-off chips. The chosen meaning is shown in full; ‹ › step to the previous or next one, and **n of N ▾** (or tapping the meaning) opens all of them as a list, one per line, where a tap picks one.
 - Fix (widget): a Mandarin word could show the sentence it was saved from (Reader) in place of its translation, with no pinyin. The widget now reads pinyin and meaning straight from CC-CEDICT. When there's no translation in the phone's language (e.g. a Russian phone), it shows English. The saved sentence only appears in the small line below, never as the translation.
 - Settings: **Backup and restore** and **App updates** are now their own sections that open and close like the others, each with a one-line summary (last backup, current version or an available update). Data packs stays a row of its own below them.
