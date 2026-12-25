@@ -365,8 +365,13 @@ private fun ResultView(vm: TestsViewModel, a: TestAttempt, t: TestSet, reviewing
             PolyIconButton(PolyIcons.Back, "Back to tests", vm::backToList, tint = c.ink, modifier = Modifier.padding(start = 4.dp, top = 10.dp))
             ScreenHeader(t.title, Modifier.weight(1f))
             val context = androidx.compose.ui.platform.LocalContext.current
+            val palette = app.diacritica.ui.components.ShareCards.Palette.from(c)
             if (r != null) PolyIconButton(PolyIcons.Share, "Share result", {
-                app.diacritica.ui.components.shareText(context, app.diacritica.progress.ShareSummaries.test(a, t))
+                val text = app.diacritica.progress.ShareSummaries.test(a, t)
+                // A small dashboard image with the text summary; plain text if the image can't be made.
+                runCatching {
+                    app.diacritica.ui.components.ShareCards.share(context, app.diacritica.ui.components.ShareCards.test(context, palette, a, t), text, "diacritica-test")
+                }.onFailure { app.diacritica.ui.components.shareText(context, text) }
             }, tint = c.ink, modifier = Modifier.padding(end = 8.dp, top = 10.dp))
         }
         Column(Modifier.padding(horizontal = pad), verticalArrangement = Arrangement.spacedBy(12.dp)) {

@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Files the app hands to other apps: the downloaded update APK (for the system installer). -->
+<!-- Files the app hands to other apps: the downloaded update APK (for the system installer) and share images. -->
 <paths>
     <external-files-path name="updates" path="Download/" />
+    <!-- Share images (test results, Progress). -->
+    <cache-path name="share" path="share/" />
 </paths>
