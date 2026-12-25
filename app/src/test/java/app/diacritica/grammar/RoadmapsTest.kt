@@ -125,4 +125,23 @@ class RoadmapsTest {
         assertEquals("B1", Roadmaps.cefr(Roadmaps.lesson("ko-t3-01")!!))
         assertEquals("B2", Roadmaps.cefr(Roadmaps.lesson("ru-b2-01")!!))
     }
+
+    private val italian = Roadmaps.italian
+
+    @Test fun italianHasPronunciationThenA1ToC1() {
+        assertEquals(listOf("Pronunciation", "A1", "A2", "B1", "B2", "C1"), italian.levelNames)
+        assertEquals(italian, Roadmaps.of(Lang.IT))
+        assertEquals((1..italian.inLevel(0).size).map { "it-pr-%02d".format(it) }, italian.inLevel(0).map { it.id })
+        (1..5).forEach { lv ->
+            val code = italian.levelName(lv).lowercase()
+            assertEquals((1..italian.inLevel(lv).size).map { "it-$code-%02d".format(it) }, italian.inLevel(lv).map { it.id })
+            assertTrue(italian.inLevel(lv).size >= 10)
+        }
+        italian.lessons.forEach { l ->
+            assertTrue(l.id, l.example.isNotBlank() && l.translation.isNotBlank() && l.reading.isEmpty())
+            assertTrue(l.id, l.example.all { it.code < 0x0250 || it in "’—–“”…" })
+        }
+        assertEquals("C1", Roadmaps.cefr(Roadmaps.lesson("it-c1-01")!!))
+        assertTrue(Roadmaps.lesson("it-b1-05")!!.request("B1").contains("B1 (CEFR) Italian"))
+    }
 }
