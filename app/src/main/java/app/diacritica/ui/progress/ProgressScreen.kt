@@ -72,13 +72,13 @@ fun ProgressScreen(vm: ProgressViewModel, onBack: () -> Unit) {
                     st.range.label, st.rounds, st.tests, st.accuracy, st.errors, st.review, st.matureCards,
                     st.lookups, st.savedWords, st.wordsRead, st.bookWords, st.bookDays, st.booksFinished,
                 )
-                // A small dashboard image with the text summary; plain text if the image can't be made.
+                // A small dashboard image on its own; the text summary only if the image can't be made.
                 runCatching {
                     val card = app.diacritica.ui.components.ShareCards.progress(context, palette, app.diacritica.ui.components.ShareCards.ProgressData(
                         st.range.label, st.rounds, st.tests, st.accuracy, st.errors, st.review, st.matureCards,
                         st.lookups, st.savedWords, st.wordsRead, st.bookWords, st.booksFinished,
                     ))
-                    app.diacritica.ui.components.ShareCards.share(context, card, text, "diacritica-progress")
+                    app.diacritica.ui.components.ShareCards.share(context, card, "diacritica-progress")
                 }.onFailure { app.diacritica.ui.components.shareText(context, text) }
             }, tint = c.ink, modifier = Modifier.padding(end = 8.dp, top = 10.dp))
         }

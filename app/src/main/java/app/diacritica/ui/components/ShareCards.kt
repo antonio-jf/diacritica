@@ -31,7 +31,7 @@ import java.util.Date
 
 /**
  * Small dashboard images for sharing a test result or Progress: drawn with the app's current theme colors on a
- * Canvas, saved as a JPEG in the cache and sent with the text summary.
+ * Canvas, saved as a JPEG in the cache and shared on its own.
  */
 object ShareCards {
     /** The theme colors a card is drawn with (ARGB). */
@@ -240,8 +240,8 @@ object ShareCards {
         footer()
     }
 
-    /** Saves [bmp] as a JPEG in the cache and opens the share sheet with it and [text]. */
-    fun share(context: Context, bmp: Bitmap, text: String, name: String) {
+    /** Saves [bmp] as a JPEG in the cache and opens the share sheet with it (the image alone, no caption). */
+    fun share(context: Context, bmp: Bitmap, name: String) {
         val dir = File(context.cacheDir, "share").apply { mkdirs() }
         val file = File(dir, "$name.jpg")
         file.outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 92, it) }
@@ -249,7 +249,6 @@ object ShareCards {
         val uri = FileProvider.getUriForFile(context, context.packageName + ".files", file)
         val send = Intent(Intent.ACTION_SEND).setType("image/jpeg")
             .putExtra(Intent.EXTRA_STREAM, uri)
-            .putExtra(Intent.EXTRA_TEXT, text)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         send.clipData = ClipData.newUri(context.contentResolver, name, uri)
         context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))

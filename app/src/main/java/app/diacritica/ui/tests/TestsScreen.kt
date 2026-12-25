@@ -368,9 +368,9 @@ private fun ResultView(vm: TestsViewModel, a: TestAttempt, t: TestSet, reviewing
             val palette = app.diacritica.ui.components.ShareCards.Palette.from(c)
             if (r != null) PolyIconButton(PolyIcons.Share, "Share result", {
                 val text = app.diacritica.progress.ShareSummaries.test(a, t)
-                // A small dashboard image with the text summary; plain text if the image can't be made.
+                // A small dashboard image on its own; the text summary only if the image can't be made.
                 runCatching {
-                    app.diacritica.ui.components.ShareCards.share(context, app.diacritica.ui.components.ShareCards.test(context, palette, a, t), text, "diacritica-test")
+                    app.diacritica.ui.components.ShareCards.share(context, app.diacritica.ui.components.ShareCards.test(context, palette, a, t), "diacritica-test")
                 }.onFailure { app.diacritica.ui.components.shareText(context, text) }
             }, tint = c.ink, modifier = Modifier.padding(end = 8.dp, top = 10.dp))
         }
