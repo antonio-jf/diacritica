@@ -61,7 +61,7 @@ data class Roadmap(val lang: Lang, val levelNames: List<String>, val lessons: Li
     fun numberInLevel(l: RoadmapLesson): Int = inLevel(l.level).indexOfFirst { it.id == l.id } + 1
 }
 
-/** The built-in roadmaps: Mandarin (Pinyin, HSK 1–6), Russian (Alphabet, A1–B2) and Korean (Hangul, TOPIK 1–4). */
+/** The built-in roadmaps: Mandarin (Pinyin, HSK 1–6), Russian (Alphabet, A1–B2) and Korean (Hangul, TOPIK 1–4), Italian (Pronunciation, A1–C1). */
 object Roadmaps {
     private fun zh(level: Int, n: Int, title: String, pattern: String, blurb: String, example: String, reading: String, translation: String) =
         RoadmapLesson((if (level == 0) "zh-py-%02d" else "zh-h$level-%02d").format(n), Lang.ZH, level, title, pattern, blurb, example, reading, translation)
@@ -659,10 +659,185 @@ object Roadmaps {
         ),
     )
 
-    val all: Map<Lang, Roadmap> = mapOf(Lang.ZH to mandarin, Lang.RU to russian, Lang.KO to korean)
+    private val CEFR_C1 = CEFR + "C1"
+
+    private fun itl(level: Int, n: Int, title: String, pattern: String, blurb: String, example: String, translation: String) =
+        RoadmapLesson("it-${if (level == 0) "pr" else CEFR_C1[level - 1].lowercase()}-%02d".format(n), Lang.IT, level, title, pattern, blurb, example, "", translation)
+
+    val italian = Roadmap(
+        Lang.IT,
+        levelNames = listOf("Pronunciation") + CEFR_C1,
+        lessons = listOf(
+            // ------------------------------------------------------------ Pronunciation and spelling
+            itl(0, 1, "Vowels: open and closed e and o", "é / è · ó / ò", "Five vowel letters, seven sounds: e and o can be closed or open, which tells some words apart (pésca, pèsca).",
+                "Il pesce è fresco.", "The fish is fresh."),
+            itl(0, 2, "C and G: hard and soft", "ca co cu chi che · ci ce cia · ga go gu ghi ghe · gi ge gia", "Before e and i, c and g are soft (ch, j); an h keeps them hard, an i keeps them soft before a, o, u.",
+                "Chiara mangia un gelato.", "Chiara is eating an ice cream."),
+            itl(0, 3, "Gli, gn and sc", "gli · gn · sce / sci", "Three spellings for sounds Spanish writes ll, ñ and sh-like.",
+                "Mia moglie ha comprato gli gnocchi e il pesce.", "My wife bought gnocchi and fish."),
+            itl(0, 4, "Double consonants", "pala / palla · caro / carro", "Double letters are held longer, and change the meaning.",
+                "Anna ha fatto la torta di mele.", "Anna made an apple pie."),
+            itl(0, 5, "Stress and written accents", "città · perché · caffè", "Stress usually falls on the second-to-last syllable; an accent is written only when it's on the last vowel.",
+                "Prendo un caffè in città.", "I'll have a coffee in town."),
+            itl(0, 6, "S, Z and R", "s / [z] · z = [ts] / [dz] · rolled r", "S between vowels is often voiced, z is ts or dz, and r is rolled.",
+                "Il ragazzo va a casa.", "The boy is going home."),
+
+            // ------------------------------------------------------------ A1: the basic sentence
+            itl(1, 1, "Nouns and gender", "-o (m) · -a (f) · -e (m or f)", "Every noun is masculine or feminine; the ending usually tells you.",
+                "Ho un libro e una penna.", "I have a book and a pen."),
+            itl(1, 2, "Definite articles", "il · lo · l' · la · i · gli · le", "The article depends on gender, number and the next sound: lo and gli before s + consonant, z, gn, ps, y.",
+                "Lo zaino e gli occhiali sono sul tavolo.", "The backpack and the glasses are on the table."),
+            itl(1, 3, "Indefinite articles", "un · uno · una · un'", "Same sound rules as the definite article; un' only for feminine words before a vowel.",
+                "Vorrei uno spritz e un'acqua.", "I'd like a spritz and a water."),
+            itl(1, 4, "Plurals", "-o → -i · -a → -e · -e → -i", "Regular plurals change the last vowel; words ending in an accent or a consonant don't change.",
+                "Ho due fratelli e tre sorelle.", "I have two brothers and three sisters."),
+            itl(1, 5, "Essere and avere", "sono, sei, è… · ho, hai, ha…", "“To be” and “to have”; age goes with avere (ho trent'anni).",
+                "Lei è italiana e ha due figli.", "She's Italian and has two children."),
+            itl(1, 6, "Present tense: -are, -ere, -ire", "parlo · leggo · dormo", "Regular endings for the three conjugations; subject pronouns are usually dropped.",
+                "Parlo italiano e studio il cinese.", "I speak Italian and I'm studying Chinese."),
+            itl(1, 7, "-isc- verbs", "capire → capisco · finire → finisco", "Many -ire verbs add -isc- in io, tu, lui/lei and loro.",
+                "Non capisco, puoi ripetere?", "I don't understand, can you say it again?"),
+            itl(1, 8, "Common irregular verbs", "andare · fare · venire · stare · dire", "The everyday verbs that don't follow the pattern.",
+                "Stasera vado al cinema.", "I'm going to the cinema tonight."),
+            itl(1, 9, "Adjectives", "noun + adjective (agreeing)", "Adjectives usually follow the noun and agree in gender and number.",
+                "Abito in una casa piccola ma luminosa.", "I live in a small but bright house."),
+            itl(1, 10, "Simple prepositions", "di · a · da · in · con · su · per · tra / fra", "Which preposition goes with cities, countries, means of transport and people.",
+                "Vado a Roma in treno.", "I'm going to Rome by train."),
+            itl(1, 11, "Prepositions with articles", "di + il = del · a + il = al · in + il = nel · su + il = sul", "Di, a, da, in and su merge with the article.",
+                "Le chiavi sono nel cassetto della scrivania.", "The keys are in the desk drawer."),
+            itl(1, 12, "C'è and ci sono", "c'è + singular · ci sono + plural", "“There is” and “there are”.",
+                "C'è un bar qui vicino?", "Is there a café near here?"),
+            itl(1, 13, "Negation and questions", "non + verb · rising intonation", "Non goes before the verb; questions keep the word order.",
+                "Non mangio carne.", "I don't eat meat."),
+            itl(1, 14, "Possessives", "il mio · la tua · i suoi · mia madre", "Possessives take the article, except with a singular family member.",
+                "Questa è mia sorella e questo è il suo ragazzo.", "This is my sister and this is her boyfriend."),
+            itl(1, 15, "Piacere", "mi piace + singular · mi piacciono + plural", "The thing you like is the subject, as with Spanish gustar.",
+                "Mi piace il caffè, ma non mi piacciono i dolci.", "I like coffee, but I don't like sweets."),
+
+            // ------------------------------------------------------------ A2: past, pronouns, future
+            itl(2, 1, "Passato prossimo with avere", "ho + past participle", "The everyday past for finished actions.",
+                "Ieri ho mangiato una pizza.", "Yesterday I had a pizza."),
+            itl(2, 2, "Passato prossimo with essere", "sono andato / andata", "Verbs of motion, change and reflexives take essere, and the participle agrees.",
+                "Maria è andata al mare.", "Maria went to the seaside."),
+            itl(2, 3, "Irregular past participles", "fatto · detto · visto · preso · scritto · messo", "The participles to learn by heart.",
+                "Hai visto il film? Sì, l'ho visto.", "Have you seen the film? Yes, I've seen it."),
+            itl(2, 4, "Reflexive verbs", "mi sveglio · ti vesti · si alza", "The reflexive pronoun goes before the verb.",
+                "Mi sveglio alle sette e mi vesto.", "I wake up at seven and get dressed."),
+            itl(2, 5, "Imperfetto", "parlavo · leggevo · dormivo · ero", "Habits, descriptions and background in the past.",
+                "Da bambino giocavo sempre a calcio.", "As a child I always played football."),
+            itl(2, 6, "Passato prossimo or imperfetto", "mentre + imperfetto, passato prossimo", "The background goes in the imperfetto, the event that happened in the passato prossimo.",
+                "Mentre leggevo, è suonato il telefono.", "While I was reading, the phone rang."),
+            itl(2, 7, "Direct object pronouns", "mi · ti · lo · la · ci · vi · li · le", "Before the verb; lo and la become l' before a vowel.",
+                "Conosci Marco? Sì, lo conosco.", "Do you know Marco? Yes, I know him."),
+            itl(2, 8, "Indirect object pronouns", "mi · ti · gli · le · ci · vi · gli", "“To me, to him, to her…”; gli also means “to them” in speech.",
+                "Le ho telefonato ieri.", "I phoned her yesterday."),
+            itl(2, 9, "Ci and ne", "ci (there, about it) · ne (of it, some)", "Ci replaces a place or a + something; ne replaces a quantity or di + something.",
+                "Quante mele vuoi? Ne voglio due.", "How many apples do you want? I want two."),
+            itl(2, 10, "Futuro semplice", "parlerò · leggerò · andrò · sarò", "The future, also used for plans and promises.",
+                "L'anno prossimo andrò in Giappone.", "Next year I'll go to Japan."),
+            itl(2, 11, "Stare + gerundio", "sto + -ando / -endo", "An action happening right now.",
+                "Sto lavorando, ti chiamo dopo.", "I'm working, I'll call you later."),
+            itl(2, 12, "Comparatives and superlatives", "più / meno … di / che · il più · -issimo · migliore", "Di before nouns and pronouns, che between two adjectives, verbs or phrases.",
+                "Roma è più grande di Firenze.", "Rome is bigger than Florence."),
+            itl(2, 13, "Dovere, potere, volere", "modal + infinitive", "Must, can and want; with pronouns, either position works (lo devo fare / devo farlo).",
+                "Devo partire presto, ma posso restare un'ora.", "I have to leave early, but I can stay for an hour."),
+            itl(2, 14, "Imperative: tu, noi, voi", "parla! · non parlare! · andiamo!", "The negative tu form is non + infinitive.",
+                "Vieni qui! Non toccare niente!", "Come here! Don't touch anything!"),
+            itl(2, 15, "Time: da, fa, tra", "da tre anni · tre anni fa · tra tre anni", "Since / for, ago, and in (the future).",
+                "Studio italiano da tre anni.", "I've been studying Italian for three years."),
+
+            // ------------------------------------------------------------ B1: conditional and subjunctive
+            itl(3, 1, "Condizionale presente", "vorrei · potrei · mi piacerebbe", "Polite requests, wishes and advice.",
+                "Mi piacerebbe viaggiare di più.", "I'd like to travel more."),
+            itl(3, 2, "Combined pronouns", "me lo · te la · glielo · ce ne", "Indirect + direct pronoun; mi, ti, ci, vi become me, te, ce, ve.",
+                "Il libro? Te lo presto domani.", "The book? I'll lend it to you tomorrow."),
+            itl(3, 3, "Trapassato prossimo", "avevo / ero + past participle", "What had already happened before another past event.",
+                "Quando sono arrivato, il treno era già partito.", "When I arrived, the train had already left."),
+            itl(3, 4, "Futuro anteriore and guesses", "avrò finito · sarà ancora in ufficio", "The future perfect, and the future used for suppositions about now.",
+                "Dov'è Luca? Sarà ancora in ufficio.", "Where's Luca? He's probably still at the office."),
+            itl(3, 5, "Congiuntivo presente: forms", "che io parli · legga · dorma · sia · abbia", "The present subjunctive, used in clauses after che.",
+                "Penso che sia una buona idea.", "I think it's a good idea."),
+            itl(3, 6, "When to use the congiuntivo", "penso / spero / voglio / è importante che + congiuntivo", "After opinions, hopes, wishes, doubts, feelings and impersonal judgements.",
+                "Spero che tu venga alla festa.", "I hope you'll come to the party."),
+            itl(3, 7, "Congiuntivo after conjunctions", "benché · affinché · prima che · a meno che · senza che", "These conjunctions always take the subjunctive.",
+                "Esco benché piova.", "I'm going out even though it's raining."),
+            itl(3, 8, "Relative pronouns", "che · cui · il quale", "Che for subjects and objects, cui after a preposition.",
+                "La ragazza con cui parlavo è mia cugina.", "The girl I was talking to is my cousin."),
+            itl(3, 9, "Impersonal and passive si", "si + verb", "“One / people” and a passive meaning; the verb agrees with a plural object.",
+                "Qui si parla italiano.", "Italian is spoken here."),
+            itl(3, 10, "Imperative with pronouns and Lei", "dimmi · dammelo · mi dica · me lo dia", "Pronouns attach to tu, noi and voi forms (and double after da', di', fa', sta', va'), but go before the Lei form.",
+                "Dammelo! — Me lo dia, per favore.", "Give it to me! — Please give it to me (formal)."),
+            itl(3, 11, "Gerundio on its own", "camminando · avendo finito", "For “while”, “by” or “since”, with the same subject as the main clause.",
+                "Camminando per strada, ho incontrato Paolo.", "Walking down the street, I ran into Paolo."),
+            itl(3, 12, "Stare per, cominciare a, finire di", "sto per uscire · comincio a capire · ho finito di lavorare", "About to, starting to, finishing.",
+                "Sto per uscire.", "I'm about to go out."),
+            itl(3, 13, "Indefinites", "qualcuno · nessuno · niente · ogni · qualche", "Qualche and ogni take a singular noun; nessuno and niente after the verb need non.",
+                "Non ho visto nessuno.", "I didn't see anyone."),
+            itl(3, 14, "Discourse markers", "allora · quindi · però · invece · cioè", "The small words that make speech flow.",
+                "Non ho fame, però prendo un caffè.", "I'm not hungry, but I'll have a coffee."),
+            itl(3, 15, "Fare + infinitive", "fare + infinitive · farsi + infinitive", "Getting something done by someone else.",
+                "Ho fatto riparare la macchina.", "I had the car repaired."),
+
+            // ------------------------------------------------------------ B2: tenses in combination
+            itl(4, 1, "Congiuntivo passato", "che io abbia fatto · sia andato", "A past action seen from a present opinion or feeling.",
+                "Credo che sia già partito.", "I think he's already left."),
+            itl(4, 2, "Congiuntivo imperfetto and trapassato", "che io fossi · avessi · avessi fatto", "The subjunctive after a past main verb, and in hypotheses.",
+                "Pensavo che tu fossi a casa.", "I thought you were at home."),
+            itl(4, 3, "Sequence of tenses", "present → congiuntivo presente · past → congiuntivo imperfetto", "The main verb's tense decides the subjunctive tense.",
+                "Speravo che tu capissi.", "I was hoping you'd understand."),
+            itl(4, 4, "If-clauses", "se + indicativo · se + congiuntivo imperfetto, condizionale", "Real, possible and unreal conditions.",
+                "Se avessi tempo, viaggerei di più.", "If I had time, I'd travel more."),
+            itl(4, 5, "Condizionale passato", "avrei voluto · sarebbe venuto", "Regret, and the future seen from the past.",
+                "Mi ha detto che sarebbe venuto.", "He told me he would come."),
+            itl(4, 6, "Reported speech", "dice che… · ha detto che…", "Tenses, pronouns and time words shift after a past reporting verb.",
+                "Ha detto che sarebbe arrivato il giorno dopo.", "He said he would arrive the next day."),
+            itl(4, 7, "Passive with essere, venire, andare", "è / viene / va + past participle", "Venire for processes, andare for “must be done”.",
+                "La lettera va firmata entro lunedì.", "The letter must be signed by Monday."),
+            itl(4, 8, "Passato remoto", "parlò · nacque · fu · ebbe", "The narrative past of books, history and southern speech.",
+                "Dante nacque a Firenze nel 1265.", "Dante was born in Florence in 1265."),
+            itl(4, 9, "Infinitive clauses", "dopo aver / esser + participle · prima di + infinitive", "Shorter clauses when the subject is the same.",
+                "Dopo aver mangiato, siamo usciti.", "After eating, we went out."),
+            itl(4, 10, "Pronominal verbs", "andarsene · farcela · cavarsela · prendersela", "Verbs with built-in pronouns and their own meanings.",
+                "Non ce la faccio più!", "I can't take it any more!"),
+            itl(4, 11, "Cleft sentences", "è stato X a + infinitive · è qui che…", "Putting the stress on one part of the sentence.",
+                "È stato Marco a rompere il vaso.", "It was Marco who broke the vase."),
+            itl(4, 12, "Cause and concession", "siccome · dato che · nonostante · sebbene", "Siccome goes first; sebbene and nonostante take the subjunctive.",
+                "Siccome pioveva, siamo rimasti a casa.", "Since it was raining, we stayed at home."),
+            itl(4, 13, "Suffixes", "-ino · -etto · -one · -accio", "Smaller, bigger, worse, dearer: Italian adds it to the word.",
+                "Abbiamo preso una casetta al mare.", "We rented a little house by the sea."),
+            itl(4, 14, "Come se", "come se + congiuntivo imperfetto / trapassato", "“As if”.",
+                "Parla come se fosse il capo.", "He talks as if he were the boss."),
+
+            // ------------------------------------------------------------ C1: style and nuance
+            itl(5, 1, "Congiuntivo in relative clauses", "cerco qualcuno che + congiuntivo", "For something wished for or not known to exist, and after superlatives.",
+                "Cerco qualcuno che sappia il cinese.", "I'm looking for someone who knows Chinese."),
+            itl(5, 2, "Implicit clauses", "participio assoluto · gerundio passato", "Compact written clauses: finita la cena, avendo detto…",
+                "Finita la cena, andammo a letto.", "Once dinner was over, we went to bed."),
+            itl(5, 3, "Trapassato remoto", "dopo che ebbe finito", "A literary tense after dopo che, appena, quando with a passato remoto.",
+                "Dopo che ebbe finito, se ne andò.", "When he had finished, he left."),
+            itl(5, 4, "Mixed if-clauses", "se + congiuntivo trapassato, condizionale presente", "A past condition with a present result, and the other way round.",
+                "Se avessi studiato, ora avrei un lavoro migliore.", "If I had studied, I'd have a better job now."),
+            itl(5, 5, "Concessive indefinites", "per quanto · qualunque · chiunque · comunque + congiuntivo", "“However much”, “whatever”, “whoever”, “however”.",
+                "Per quanto ci provi, non ci riesco.", "However hard I try, I can't do it."),
+            itl(5, 6, "Conditions: purché, qualora, a patto che", "purché / qualora / a patto che + congiuntivo", "Formal and restrictive conditions.",
+                "Ti presto la macchina, purché tu me la riporti stasera.", "I'll lend you the car, as long as you bring it back tonight."),
+            itl(5, 7, "Nominal style", "l'aumento dei prezzi · la crescita", "Nouns in place of verbs in formal and written Italian.",
+                "L'aumento dei prezzi ha causato molto malcontento.", "The rise in prices caused a lot of discontent."),
+            itl(5, 8, "Dislocation", "il caffè, lo prendo amaro", "Moving a topic to the front or the end, with a pronoun to pick it up.",
+                "Il caffè, lo prendo amaro.", "My coffee, I take it without sugar."),
+            itl(5, 9, "Modals in compound tenses", "sono dovuto partire · ho dovuto lavorare", "The modal takes the auxiliary of the verb that follows.",
+                "Non sono potuto venire.", "I couldn't come."),
+            itl(5, 10, "Formal register", "Lei · potrebbe gentilmente… · Le invio", "Formal letters and emails: Lei, conditionals and set phrases.",
+                "Potrebbe gentilmente inviarmi il documento?", "Could you kindly send me the document?"),
+            itl(5, 11, "Volerci and metterci", "ci vuole / ci vogliono · ci metto", "How long it takes (in general, and for someone).",
+                "Ci vogliono due ore per arrivare.", "It takes two hours to get there."),
+        ),
+    )
+
+    val all: Map<Lang, Roadmap> = mapOf(Lang.ZH to mandarin, Lang.RU to russian, Lang.KO to korean, Lang.IT to italian)
 
     /** The CEFR level Gemini writes a non-Mandarin lesson at (TOPIK 1–4 ≈ A1–B2; the alphabet level counts as A1). */
-    fun cefr(l: RoadmapLesson): String = CEFR.getOrElse(l.level - 1) { "A1" }
+    fun cefr(l: RoadmapLesson): String = CEFR_C1.getOrElse(l.level - 1) { "A1" }
 
     fun lesson(id: String): RoadmapLesson? = all.values.firstNotNullOfOrNull { r -> r.lessons.firstOrNull { it.id == id } }
     fun of(lang: Lang): Roadmap? = all[lang]
