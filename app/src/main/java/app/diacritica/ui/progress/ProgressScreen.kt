@@ -66,11 +66,20 @@ fun ProgressScreen(vm: ProgressViewModel, onBack: () -> Unit) {
             PolyIconButton(PolyIcons.Back, "Back", onBack, tint = c.ink, modifier = Modifier.padding(start = 4.dp, top = 10.dp))
             ScreenHeader("Progress", Modifier.weight(1f))
             val context = androidx.compose.ui.platform.LocalContext.current
+            val palette = app.diacritica.ui.components.ShareCards.Palette.from(c)
             if (!st.loading) PolyIconButton(PolyIcons.Share, "Share progress", {
-                app.diacritica.ui.components.shareText(context, app.diacritica.progress.ShareSummaries.progress(
+                val text = app.diacritica.progress.ShareSummaries.progress(
                     st.range.label, st.rounds, st.tests, st.accuracy, st.errors, st.review, st.matureCards,
                     st.lookups, st.savedWords, st.wordsRead, st.bookWords, st.bookDays, st.booksFinished,
-                ))
+                )
+                // A small dashboard image with the text summary; plain text if the image can't be made.
+                runCatching {
+                    val card = app.diacritica.ui.components.ShareCards.progress(context, palette, app.diacritica.ui.components.ShareCards.ProgressData(
+                        st.range.label, st.rounds, st.tests, st.accuracy, st.errors, st.review, st.matureCards,
+                        st.lookups, st.savedWords, st.wordsRead, st.bookWords, st.booksFinished,
+                    ))
+                    app.diacritica.ui.components.ShareCards.share(context, card, text, "diacritica-progress")
+                }.onFailure { app.diacritica.ui.components.shareText(context, text) }
             }, tint = c.ink, modifier = Modifier.padding(end = 8.dp, top = 10.dp))
         }
         Row(Modifier.padding(horizontal = pad, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
