@@ -12,14 +12,16 @@ object ShareSummaries {
     private fun name(l: Lang) = if (l == Lang.ZH) "Mandarin" else l.englishName
 
     /** A reviewed test: title, score, per-language scores, the reviewer's summary and the lessons it wrote. */
-    fun test(a: TestAttempt, t: TestSet): String = buildString {
-        val r = a.review ?: return@buildString append("Diacritica test: ${t.title} (not reviewed yet)")
+    fun test(a: TestAttempt, t: TestSet): String {
+        val r = a.review ?: return "Diacritica test: ${t.title} (not reviewed yet)"
+        return buildString {
         appendLine("Diacritica test: ${t.title}")
         appendLine("Score: ${r.score}/100 (${TestScoring.label(r.score)}) · ${a.langs.size * t.items.size} answers")
         if (a.langs.size > 1) appendLine(a.langs.joinToString(" · ") { "${name(it)} ${r.scoreFor(it)}" })
         if (r.summary.isNotBlank()) { appendLine(); appendLine(r.summary.trim()) }
         if (r.lessons.isNotEmpty()) { appendLine(); appendLine("Lessons: " + r.lessons.joinToString(", ") { it.title }) }
-    }.trimEnd()
+        }.trimEnd()
+    }
 
     /** The Progress page for the chosen period. */
     fun progress(
