@@ -54,7 +54,7 @@ object ShareCards {
     private const val W = 1080
     private const val P = 72f
 
-    private class Fonts(context: Context) {
+    private class Fonts(private val context: Context) {
         private fun f(id: Int, fallback: Typeface) = runCatching { ResourcesCompat.getFont(context, id) }.getOrNull() ?: fallback
         val serif = f(R.font.source_serif_600, Typeface.SERIF)
         val body = f(R.font.inter_400, Typeface.SANS_SERIF)
