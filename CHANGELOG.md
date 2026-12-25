@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Share: a Share button on a reviewed test (score, score per language, the review's summary and the lessons it wrote) and on Progress (the chosen period's practice, accuracy, top mistakes, Review, Dictionary, Reader and Books), as text to any app.
 - Roadmap: an Italian roadmap. A pronunciation level (vowels, hard and soft c/g, gli/gn/sc, double consonants, stress and accents, s/z/r), then A1–C1: 70 grammar lessons from articles and the present to the congiuntivo, if-clauses, passato remoto and formal style. Full lessons are written at each lesson's CEFR level.
 - Fix (lessons): Mandarin examples could show their pinyin twice, once word by word and again in brackets ("tā zhèngzài kàn shū ne . (Tā zhèngzài kànshū ne.)"). Now shown once, as a normal sentence, also in lessons written before the fix.
 - Word sheet: when you look up a word in a long passage (a Book paragraph that runs for a page, a long Rehearse or Review sentence), the sheet no longer shows the whole passage. It shows the word's sentence, and when that sentence is long, about two lines around the word, cut at a comma or between words and marked with "…". Words saved this way keep the same short context. Words saved earlier with a long passage are shown trimmed too.

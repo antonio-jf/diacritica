@@ -65,6 +65,13 @@ fun ProgressScreen(vm: ProgressViewModel, onBack: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             PolyIconButton(PolyIcons.Back, "Back", onBack, tint = c.ink, modifier = Modifier.padding(start = 4.dp, top = 10.dp))
             ScreenHeader("Progress", Modifier.weight(1f))
+            val context = androidx.compose.ui.platform.LocalContext.current
+            if (!st.loading) PolyIconButton(PolyIcons.Share, "Share progress", {
+                app.diacritica.ui.components.shareText(context, app.diacritica.progress.ShareSummaries.progress(
+                    st.range.label, st.rounds, st.tests, st.accuracy, st.errors, st.review, st.matureCards,
+                    st.lookups, st.savedWords, st.wordsRead, st.bookWords, st.bookDays, st.booksFinished,
+                ))
+            }, tint = c.ink, modifier = Modifier.padding(end = 8.dp, top = 10.dp))
         }
         Row(Modifier.padding(horizontal = pad, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ProgressRange.entries.forEach { r -> PolyChip(r.label, st.range == r, { vm.setRange(r) }) }
