@@ -364,6 +364,10 @@ private fun ResultView(vm: TestsViewModel, a: TestAttempt, t: TestSet, reviewing
         Row(verticalAlignment = Alignment.CenterVertically) {
             PolyIconButton(PolyIcons.Back, "Back to tests", vm::backToList, tint = c.ink, modifier = Modifier.padding(start = 4.dp, top = 10.dp))
             ScreenHeader(t.title, Modifier.weight(1f))
+            val context = androidx.compose.ui.platform.LocalContext.current
+            if (r != null) PolyIconButton(PolyIcons.Share, "Share result", {
+                app.diacritica.ui.components.shareText(context, app.diacritica.progress.ShareSummaries.test(a, t))
+            }, tint = c.ink, modifier = Modifier.padding(end = 8.dp, top = 10.dp))
         }
         Column(Modifier.padding(horizontal = pad), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (r == null) {
