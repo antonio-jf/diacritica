@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fix (Books): the percentage read was counted in paragraphs, so a preface or contents list full of short lines could take up half the book. It now goes by the length of the text, moves while you scroll through a long paragraph, and reaches 100% when the last line is on the screen. Books you've already started are corrected after the update.
 - Share: test results and Progress are shared as a small dashboard image (JPEG, in your theme's colors) on its own (no text caption): score ring, scores per language and lessons for a test; activity tiles, accuracy and top mistakes as bars, and Review and reading for Progress.
 - Share: a Share button on a reviewed test (score, score per language, the review's summary and the lessons it wrote) and on Progress (the chosen period's practice, accuracy, top mistakes, Review, Dictionary, Reader and Books), as text to any app.
 - Roadmap: an Italian roadmap. A pronunciation level (vowels, hard and soft c/g, gli/gn/sc, double consonants, stress and accents, s/z/r), then A1–C1: 70 grammar lessons from articles and the present to the congiuntivo, if-clauses, passato remoto and formal style. Full lessons are written at each lesson's CEFR level.

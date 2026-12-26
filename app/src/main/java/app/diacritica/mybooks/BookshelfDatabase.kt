@@ -31,7 +31,7 @@ data class MyBook(
     val openedAt: Long? = null,
     val chapter: Int = 0,
     val paragraph: Int = 0,
-    /** 0–1, by paragraphs read. */
+    /** 0–1, by length of text read (see [BookLength]). */
     val progress: Float = 0f,
     /** Furthest paragraph reached, counted across the whole book (only moving past it counts as reading). */
     @androidx.room.ColumnInfo(defaultValue = "0") val furthest: Int = 0,
@@ -44,7 +44,7 @@ data class BookChapter(
     val bookId: Long,
     val idx: Int,
     val title: String,
-    /** Paragraphs before this chapter, for overall progress. */
+    /** Paragraphs before this chapter. */
     val start: Int,
     val paragraphs: Int,
 )
@@ -100,6 +100,8 @@ data class FullLesson(@PrimaryKey val key: String, val json: String, val at: Lon
 
 data class LangWords(val lang: String, val words: Int)
 
+data class ChapterLength(val chapter: Int, val chars: Long)
+
 data class BookSearchHit(val chapter: Int, val idx: Int, val text: String)
 
 @Dao
@@ -118,6 +120,9 @@ interface BookshelfDao {
 
     @Query("SELECT * FROM book_paragraph WHERE bookId = :bookId AND chapter = :chapter ORDER BY idx")
     suspend fun paragraphs(bookId: Long, chapter: Int): List<BookParagraph>
+
+    @Query("SELECT chapter, SUM(LENGTH(text)) AS chars FROM book_paragraph WHERE bookId = :bookId GROUP BY chapter")
+    suspend fun chapterLengths(bookId: Long): List<ChapterLength>
 
     @Query(
         "SELECT chapter, idx, text FROM book_paragraph WHERE bookId = :bookId AND text LIKE '%' || :q || '%' " +
@@ -222,14 +227,14 @@ interface BookshelfDao {
  */
 @Database(
     entities = [MyBook::class, BookChapter::class, BookParagraph::class, BookNote::class, BookMark::class, BookRead::class, FullLesson::class],
-    version = 5, exportSchema = false,
+    version = 6, exportSchema = false,
 )
 abstract class BookshelfDatabase : RoomDatabase() {
     abstract fun dao(): BookshelfDao
 
     companion object {
         fun create(context: Context): BookshelfDatabase =
-            Room.databaseBuilder(context, BookshelfDatabase::class.java, "bookshelf.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build()
+            Room.databaseBuilder(context, BookshelfDatabase::class.java, "bookshelf.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6).build()
 
         /** v2: notes on passages (breakdowns, translations, lessons). Must match [BookNote] exactly. */
         val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
@@ -255,6 +260,23 @@ abstract class BookshelfDatabase : RoomDatabase() {
             override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE `book` ADD COLUMN `within` REAL NOT NULL DEFAULT 0")
                 db.execSQL("ALTER TABLE `book_mark` ADD COLUMN `within` REAL NOT NULL DEFAULT 0")
+            }
+        }
+
+        /**
+         * v6: same tables; the percentage of books already opened is worked out again by length of text instead of by
+         * paragraphs. Finished books stay finished.
+         */
+        val MIGRATION_5_6 = object : androidx.room.migration.Migration(5, 6) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL(
+                    "UPDATE `book` SET `progress` = COALESCE((SELECT SUM(CASE " +
+                        "WHEN p.`chapter` < `book`.`chapter` OR (p.`chapter` = `book`.`chapter` AND p.`idx` < `book`.`paragraph`) THEN LENGTH(p.`text`) " +
+                        "WHEN p.`chapter` = `book`.`chapter` AND p.`idx` = `book`.`paragraph` THEN LENGTH(p.`text`) * `book`.`within` " +
+                        "ELSE 0 END) * 1.0 / NULLIF(SUM(LENGTH(p.`text`)), 0) " +
+                        "FROM `book_paragraph` p WHERE p.`bookId` = `book`.`id`), `progress`) " +
+                        "WHERE `openedAt` IS NOT NULL AND `progress` < 0.98",
+                )
             }
         }
 
