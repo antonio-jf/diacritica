@@ -25,11 +25,11 @@ class Bookshelf(private val context: Context, private val detect: suspend (Strin
     suspend fun paragraphs(id: Long, chapter: Int) = dao.paragraphs(id, chapter)
     suspend fun search(id: Long, q: String) = if (q.isBlank()) emptyList() else dao.search(id, q.trim())
 
-    suspend fun setPosition(id: Long, chapter: Int, paragraph: Int, within: Float, chapters: List<BookChapter>, total: Int) {
-        val start = chapters.getOrNull(chapter)?.start ?: 0
-        val progress = if (total <= 0) 0f else ((start + paragraph + 1).toFloat() / total).coerceIn(0f, 1f)
+    /** The book's chapter lengths, for the percentage read. */
+    suspend fun length(id: Long) = BookLength(dao.chapterLengths(id).associate { it.chapter to it.chars })
+
+    suspend fun setPosition(id: Long, chapter: Int, paragraph: Int, within: Float, progress: Float) =
         dao.setPosition(id, chapter, paragraph, within.coerceIn(0f, 1f), progress)
-    }
 
     suspend fun delete(id: Long) {
         val b = dao.book(id)

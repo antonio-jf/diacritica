@@ -12,6 +12,7 @@ import app.diacritica.data.WordInfo
 import app.diacritica.data.user.HistoryItem
 import app.diacritica.data.user.SavedWord
 import app.diacritica.mybooks.BookChapter
+import app.diacritica.mybooks.BookLength
 import app.diacritica.mybooks.BookParagraph
 import app.diacritica.mybooks.BookSearchHit
 import app.diacritica.mybooks.EpubException
@@ -59,13 +60,20 @@ data class BookReaderState(
     val searchResults: List<BookSearchHit>? = null,
     /** A short confirmation shown above the bottom of the page. */
     val message: String? = null,
-)
+    val length: BookLength = BookLength(emptyMap()),
+) {
+    private val lengths by lazy { paragraphs.map { it.text.length } }
+
+    /** How much of the book is read at [pos] in the current chapter, 0–1. */
+    fun progress(pos: ReadPos): Float =
+        length.progress(chapter, lengths, pos.paragraph, pos.within, end = pos.end && chapter == chapters.lastIndex)
+}
 
 /**
  * Where the top of the screen is: a paragraph of the current chapter, how far into it (0–1), and how much of the
- * paragraph one screen shows ([page] > 1 when the whole paragraph fits).
+ * paragraph one screen shows ([page] > 1 when the whole paragraph fits). [end]: the chapter's end is on the screen.
  */
-data class ReadPos(val paragraph: Int = 0, val within: Float = 0f, val page: Float = 1f)
+data class ReadPos(val paragraph: Int = 0, val within: Float = 0f, val page: Float = 1f, val end: Boolean = false)
 
 /** True if [m] is on the screen at [pos]: same paragraph, and (in a long paragraph) within half a screen of it. */
 fun app.diacritica.mybooks.BookMark.isAt(chapter: Int, pos: ReadPos): Boolean =
@@ -196,10 +204,14 @@ class BooksViewModel(private val c: AppContainer) : ViewModel() {
             val ch = book.chapter.coerceIn(0, (chapters.size - 1).coerceAtLeast(0))
             val paras = c.bookshelf.paragraphs(id, ch)
             val p = book.paragraph.coerceIn(0, (paras.size - 1).coerceAtLeast(0))
-            _reader.value = BookReaderState(book, chapters, ch, paras, scrollTo = p, scrollWithin = if (p == book.paragraph) book.within else 0f, loading = false)
+            val within = if (p == book.paragraph) book.within else 0f
+            val length = c.bookshelf.length(id)
+            _visible.value = ReadPos(p, within)
+            _reader.value = BookReaderState(book, chapters, ch, paras, scrollTo = p, scrollWithin = within, loading = false, length = length)
             // Books opened before the reading log existed: what was already read doesn't count again.
             furthest = maxOf(book.furthest, (chapters.getOrNull(ch)?.start ?: 0) + book.paragraph)
-            c.bookshelf.setPosition(id, ch, book.paragraph, book.within, chapters, book.paragraphs)
+            // Opening isn't reading: the percentage stays until the page is on the screen (see visible()).
+            c.bookshelf.setPosition(id, ch, book.paragraph, book.within, book.progress)
         }
     }
 
@@ -213,7 +225,8 @@ class BooksViewModel(private val c: AppContainer) : ViewModel() {
             val p = paragraph.coerceIn(0, (paras.size - 1).coerceAtLeast(0))
             val w = if (p == paragraph) within.coerceIn(0f, 1f) else 0f
             _reader.update { it.copy(chapter = index, paragraphs = paras, scrollTo = p, scrollWithin = w, jump = it.jump + 1, searchResults = null) }
-            savePosition(p, w)
+            _visible.value = ReadPos(p, w)
+            savePosition(ReadPos(p, w))
         }
     }
 
@@ -223,7 +236,7 @@ class BooksViewModel(private val c: AppContainer) : ViewModel() {
     fun visible(pos: ReadPos) {
         _visible.value = pos
         saveJob?.cancel()
-        saveJob = viewModelScope.launch { delay(700); savePosition(pos.paragraph, pos.within); logReading(pos.paragraph) }
+        saveJob = viewModelScope.launch { delay(700); savePosition(pos); logReading(pos.paragraph) }
     }
 
     /** Leaving the book: save the position now rather than after the usual pause. */
@@ -232,7 +245,7 @@ class BooksViewModel(private val c: AppContainer) : ViewModel() {
         if (!pending.isActive) return
         pending.cancel()
         val pos = _visible.value
-        viewModelScope.launch { savePosition(pos.paragraph, pos.within); logReading(pos.paragraph) }
+        viewModelScope.launch { savePosition(pos); logReading(pos.paragraph) }
     }
 
     /** Counts the words of paragraphs newly scrolled past (in this chapter) as read today. */
@@ -292,10 +305,10 @@ class BooksViewModel(private val c: AppContainer) : ViewModel() {
         }
     }
 
-    private suspend fun savePosition(paragraph: Int, within: Float) {
+    private suspend fun savePosition(pos: ReadPos) {
         val st = _reader.value
         val book = st.book ?: return
-        c.bookshelf.setPosition(book.id, st.chapter, paragraph, within, st.chapters, book.paragraphs)
+        c.bookshelf.setPosition(book.id, st.chapter, pos.paragraph, pos.within, st.progress(pos))
     }
 
     fun search(q: String) {

@@ -235,9 +235,11 @@ fun BookReaderScreen(
                 val isParagraph = i in 1..paragraphCount && h > 0
                 val within = if (isParagraph) (list.firstVisibleItemScrollOffset.toFloat() / h).coerceIn(0f, 1f) else 0f
                 val page = if (isParagraph) (info.viewportEndOffset - info.viewportStartOffset).toFloat() / h else 1f
+                // The "end of chapter" line is on the screen, so all the text above it has been seen.
+                val end = paragraphCount > 0 && info.visibleItemsInfo.lastOrNull()?.index == paragraphCount + 1
                 // Rounded, so a scroll of a few pixels doesn't save a new position.
-                ReadPos((i - 1).coerceIn(0, (paragraphCount - 1).coerceAtLeast(0)), kotlin.math.round(within * 200f) / 200f, page)
-            }.distinctUntilChanged { a, b -> a.paragraph == b.paragraph && a.within == b.within }.collect { vm.visible(it) }
+                ReadPos((i - 1).coerceIn(0, (paragraphCount - 1).coerceAtLeast(0)), kotlin.math.round(within * 200f) / 200f, page, end)
+            }.distinctUntilChanged { a, b -> a.paragraph == b.paragraph && a.within == b.within && a.end == b.end }.collect { vm.visible(it) }
         }
         val size = settings.bookTextSize.sp
         val style = TextStyle(
@@ -367,9 +369,7 @@ fun BookReaderScreen(
             Text(msg, style = captionStyle(c.accent), modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 4.dp))
         }
         // ---------------------------------------------------------- progress line
-        val first by remember { androidx.compose.runtime.derivedStateOf { (list.firstVisibleItemIndex - 1).coerceAtLeast(0) } }
-        val start = st.chapters.getOrNull(st.chapter)?.start ?: 0
-        val pct = if (book.paragraphs > 0) ((start + first + 1) * 100 / book.paragraphs).coerceIn(0, 100) else 0
+        val pct = (st.progress(pos) * 100).toInt()
         Text(
             "Chapter ${st.chapter + 1} of ${st.chapters.size} · $pct%",
             style = captionStyle(), modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 4.dp),
