@@ -93,6 +93,7 @@ fun RoadmapScreen(onBack: (() -> Unit)?, onOpenLesson: (String) -> Unit) {
     // Open on the level of the next lesson to learn.
     var level by rememberSaveable(map.lang.code) { mutableStateOf(map.next(st.done)?.level ?: map.levels.last()) }
     var confirmLevel by remember { mutableStateOf(false) }
+    var chooseWriteAll by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().background(c.ground).verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -129,6 +130,66 @@ fun RoadmapScreen(onBack: (() -> Unit)?, onOpenLesson: (String) -> Unit) {
                 ProgressBar(learned.toFloat() / map.lessons.size)
                 Gap(4.dp)
                 Text("$learned of ${map.lessons.size} learned", style = captionStyle())
+            }
+
+            // Write all full lessons at once (this level or the whole roadmap).
+            val batch = st.batch
+            when {
+                batch != null -> PolySurface(Modifier.fillMaxWidth(), highlighted = batch.running) {
+                    val done = batch.written + batch.failed
+                    if (batch.running) {
+                        Text("Writing lessons for ${batch.label} · ${done + 1} of ${batch.total}", style = captionStyle(c.accent).copy(fontWeight = FontWeight.SemiBold))
+                        batch.current?.let { Gap(2.dp); Text(it, style = bodyStyle(size = 15.sp)) }
+                        Gap(8.dp)
+                        ProgressBar(done.toFloat() / batch.total)
+                        Gap(6.dp)
+                        Text("One every few seconds. You can keep using the app; leaving it closed for long may stop it.", style = captionStyle())
+                        Gap(8.dp)
+                        PolyButton("Stop", { container.roadmap.stopBatch() }, primary = false)
+                    } else {
+                        Text(
+                            buildString {
+                                append("Wrote ${batch.written} of ${batch.total} lessons for ${batch.label}")
+                                if (batch.failed > 0) append(" · ${batch.failed} failed")
+                                append(".")
+                            },
+                            style = bodyStyle(size = 15.sp),
+                        )
+                        batch.stopped?.let { Gap(4.dp); Text(it, style = captionStyle(if (it == "Stopped.") c.inkMuted else c.error)) }
+                        Gap(8.dp)
+                        PolyButton("OK", { container.roadmap.dismissBatch() }, primary = false)
+                    }
+                }
+                chooseWriteAll -> PolySurface(Modifier.fillMaxWidth(), highlighted = true) {
+                    val levelLeft = container.roadmap.unwritten(map.inLevel(level)).size
+                    val allLeft = container.roadmap.unwritten(map.lessons).size
+                    Text("Write the full lessons now, so they're ready offline?", style = bodyStyle(size = 15.sp))
+                    Gap(4.dp)
+                    Text("Gemini writes them one by one, a few seconds apart. Lessons already written are skipped.", style = captionStyle())
+                    Gap(8.dp)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (levelLeft > 0) PolyButton("${map.levelName(level)} ($levelLeft)", {
+                            chooseWriteAll = false
+                            container.roadmap.writeAll(map, map.inLevel(level), map.levelName(level))
+                        })
+                        if (allLeft > levelLeft) PolyButton("Whole roadmap ($allLeft)", {
+                            chooseWriteAll = false
+                            container.roadmap.writeAll(map, map.lessons, "the whole roadmap")
+                        }, primary = levelLeft == 0)
+                        PolyButton("Cancel", { chooseWriteAll = false }, primary = false)
+                    }
+                    if (allLeft == 0) Text("Every lesson of this roadmap is already written.", style = captionStyle())
+                }
+                else -> {
+                    val left = container.roadmap.unwritten(map.lessons).size
+                    Text(
+                        if (left == 0) "All full lessons written" else "Write all full lessons ($left left)",
+                        style = captionStyle(if (left == 0) c.inkMuted else c.accent).copy(fontWeight = FontWeight.SemiBold),
+                        modifier = Modifier.clip(RoundedCornerShape(4.dp))
+                            .then(if (left > 0) Modifier.clickable(role = Role.Button) { chooseWriteAll = true } else Modifier)
+                            .padding(vertical = 6.dp, horizontal = 4.dp),
+                    )
+                }
             }
 
             // Levels.
