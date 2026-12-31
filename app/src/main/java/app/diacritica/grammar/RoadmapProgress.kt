@@ -22,6 +22,22 @@ data class RoadmapState(
     val writing: Set<String> = emptySet(),
     /** Lesson id → why writing it failed. */
     val errors: Map<String, String> = emptyMap(),
+    /** "Write all lessons" in progress or just finished, or null. */
+    val batch: Batch? = null,
+)
+
+/** Writing many full lessons one after another. */
+data class Batch(
+    /** What is being written, e.g. "HSK 2" or "the whole roadmap". */
+    val label: String,
+    val total: Int,
+    val written: Int = 0,
+    val failed: Int = 0,
+    /** Title of the lesson being written now (null when finished). */
+    val current: String? = null,
+    val running: Boolean = true,
+    /** Why it stopped early, if it did. */
+    val stopped: String? = null,
 )
 
 @Serializable
@@ -88,6 +104,9 @@ class RoadmapProgress(
     }
 
     companion object {
+        /** Pause between lessons in "Write all lessons", and before trying a failed one again. */
+        private const val GAP_MS = 4_000L
+        private const val RETRY_MS = 20_000L
         /** A practice test has to score more than this (out of 100) to mark its lesson learned. */
         const val PASS_SCORE = 70
         private const val TEST_PREFIX = "roadmap-"
@@ -99,22 +118,82 @@ class RoadmapProgress(
     fun write(l: RoadmapLesson, levelName: String) {
         lessons.load()
         if (l.id in _state.value.writing) return
+        scope.launch { writeOne(l, levelName) }
+    }
+
+    /** Writes one lesson now; null when it's written (or was already), else why it failed. */
+    private suspend fun writeOne(l: RoadmapLesson, levelName: String): String? {
         _state.update { it.copy(writing = it.writing + l.id, errors = it.errors - l.id) }
-        scope.launch {
-            val kept = _state.value.written[l.id]
-            if (kept != null && (kept in lessons.full.value || runCatching { stillKept(kept) }.getOrDefault(false))) {
-                lessons.reload()
-                _state.update { it.copy(writing = it.writing - l.id) }
-                return@launch
-            }
-            val zh = l.lang == app.diacritica.data.Lang.ZH
-            val r = lessons.askNow(l.request(levelName), l.lang, hsk = l.level.coerceAtLeast(1).takeIf { zh }, level = Roadmaps.cefr(l).takeIf { !zh })
-            r.onSuccess { key ->
+        val kept = _state.value.written[l.id]
+        if (kept != null && (kept in lessons.full.value || runCatching { stillKept(kept) }.getOrDefault(false))) {
+            lessons.reload()
+            _state.update { it.copy(writing = it.writing - l.id) }
+            return null
+        }
+        val zh = l.lang == app.diacritica.data.Lang.ZH
+        val r = lessons.askNow(l.request(levelName), l.lang, hsk = l.level.coerceAtLeast(1).takeIf { zh }, level = Roadmaps.cefr(l).takeIf { !zh })
+        return r.fold(
+            onSuccess = { key ->
                 _state.update { it.copy(written = it.written + (l.id to key), writing = it.writing - l.id) }
                 save()
-            }.onFailure { e ->
-                _state.update { it.copy(writing = it.writing - l.id, errors = it.errors + (l.id to (e.message ?: "Couldn't write the lesson. Try again."))) }
+                null
+            },
+            onFailure = { e ->
+                val msg = e.message ?: "Couldn't write the lesson. Try again."
+                _state.update { it.copy(writing = it.writing - l.id, errors = it.errors + (l.id to msg)) }
+                msg
+            },
+        )
+    }
+
+    private var batchJob: kotlinx.coroutines.Job? = null
+
+    /** The lessons of [list] whose full lesson isn't written yet. */
+    fun unwritten(list: List<RoadmapLesson>): List<RoadmapLesson> = list.filter { it.id !in _state.value.written }
+
+    /**
+     * "Write all lessons": writes the full lessons of [list] that aren't written yet, one after another, a few
+     * seconds apart (Gemini's free tier limits requests per minute). A failed lesson is tried once more after a
+     * pause; two failures in a row (no key, no connection, daily limit) stop the batch.
+     */
+    fun writeAll(map: Roadmap, list: List<RoadmapLesson>, label: String) {
+        if (batchJob?.isActive == true) return
+        val todo = unwritten(list)
+        if (todo.isEmpty()) return
+        lessons.load()
+        _state.update { it.copy(batch = Batch(label, todo.size)) }
+        batchJob = scope.launch {
+            var inARow = 0
+            for ((i, l) in todo.withIndex()) {
+                _state.update { s -> s.copy(batch = s.batch?.copy(current = l.title)) }
+                var err = writeOne(l, map.levelName(l.level))
+                if (err != null) {
+                    kotlinx.coroutines.delay(RETRY_MS)
+                    err = writeOne(l, map.levelName(l.level))
+                }
+                if (err == null) {
+                    inARow = 0
+                    _state.update { s -> s.copy(batch = s.batch?.copy(written = s.batch.written + 1)) }
+                } else {
+                    inARow++
+                    _state.update { s -> s.copy(batch = s.batch?.copy(failed = s.batch.failed + 1)) }
+                    if (inARow >= 2) {
+                        _state.update { s -> s.copy(batch = s.batch?.copy(running = false, current = null, stopped = err)) }
+                        return@launch
+                    }
+                }
+                if (i < todo.lastIndex) kotlinx.coroutines.delay(GAP_MS)
             }
+            _state.update { s -> s.copy(batch = s.batch?.copy(running = false, current = null)) }
         }
     }
+
+    /** Stops "Write all lessons" after the lesson being written now (that one is kept if it finishes). */
+    fun stopBatch() {
+        batchJob?.cancel()
+        _state.update { s -> s.copy(batch = s.batch?.copy(running = false, current = null, stopped = "Stopped."), writing = emptySet()) }
+    }
+
+    /** Hides the finished batch's summary. */
+    fun dismissBatch() { if (batchJob?.isActive != true) _state.update { it.copy(batch = null) } }
 }
