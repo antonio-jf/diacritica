@@ -28,7 +28,7 @@ data class RoadmapState(
 
 /** Writing many full lessons one after another. */
 data class Batch(
-    /** What is being written, e.g. "HSK 2" or "the whole roadmap". */
+    /** The level being written, e.g. "HSK 2". */
     val label: String,
     val total: Int,
     val written: Int = 0,
