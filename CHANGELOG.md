@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Full lessons: **Regenerate** at the top of a lesson has Gemini write it again, for when nonsense slipped into it. The current version stays until the new one is ready, and you can bring the old one back (until the app closes).
+- Fix (lessons): Gemini sometimes thought aloud inside the pinyin of an example ("… wait no, … Let us use: …"). Only the sentence's pinyin is shown now, also in lessons already written.
+- Full lessons no longer show "Compared with English and Spanish". Settings › Debug › Show comparison with English and Spanish brings it back.
 - Dictionary: the Declension table now has every case. Instrumental and prepositional (Russian), and locative, partitive and vocative where a word has them, used to be listed one by one under "Other forms". Dated forms, such as Russian spellings from before 1918 (уда́чѣ), have their own small table instead of being mixed in with today's forms.
 - Roadmap: each level has "Write all full lessons of <level>" (e.g. HSK 3), which writes that level's full lessons one after another with Gemini, so they're ready offline. Shows progress with a Stop button; lessons already written are skipped, a failed one is tried again once, and two failures in a row stop it.
 - Fix (Books): the percentage read was counted in paragraphs, so a preface or contents list full of short lines could take up half the book. It now goes by the length of the text, moves while you scroll through a long paragraph, and reaches 100% when the last line is on the screen. Books you've already started are corrected after the update.

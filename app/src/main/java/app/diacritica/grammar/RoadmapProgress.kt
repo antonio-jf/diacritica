@@ -92,6 +92,16 @@ class RoadmapProgress(
     /** The roadmap lesson whose full lesson has this key ([LessonWriter.key]), if any. */
     fun lessonForKey(key: String): String? = _state.value.written.entries.firstOrNull { it.value == key }?.key
 
+    /** Writes a full lesson again, at its own level when it belongs to a roadmap. */
+    fun regenerate(key: String, l: app.diacritica.tests.Lesson) {
+        val r = lessonForKey(key)?.let { Roadmaps.lesson(it) }
+        lessons.regenerate(key, l, hsk = r?.let { hsk(it) }, level = r?.let { cefr(it) })
+    }
+
+    /** The level a roadmap lesson is written at: HSK for Mandarin, CEFR for the others. */
+    private fun hsk(l: RoadmapLesson): Int? = l.level.coerceAtLeast(1).takeIf { l.lang == app.diacritica.data.Lang.ZH }
+    private fun cefr(l: RoadmapLesson): String? = Roadmaps.cefr(l).takeIf { l.lang != app.diacritica.data.Lang.ZH }
+
     /**
      * A reviewed practice test: a roadmap lesson's test scoring over [PASS_SCORE] marks the lesson learned.
      * Returns the roadmap lesson id when it did.
@@ -130,8 +140,7 @@ class RoadmapProgress(
             _state.update { it.copy(writing = it.writing - l.id) }
             return null
         }
-        val zh = l.lang == app.diacritica.data.Lang.ZH
-        val r = lessons.askNow(l.request(levelName), l.lang, hsk = l.level.coerceAtLeast(1).takeIf { zh }, level = Roadmaps.cefr(l).takeIf { !zh })
+        val r = lessons.askNow(l.request(levelName), l.lang, hsk = hsk(l), level = cefr(l))
         return r.fold(
             onSuccess = { key ->
                 _state.update { it.copy(written = it.written + (l.id to key), writing = it.writing - l.id) }

@@ -4,6 +4,7 @@ import app.diacritica.mybooks.Bookshelf
 import app.diacritica.rehearse.GeminiClient
 import app.diacritica.settings.SettingsRepository
 import app.diacritica.tests.Lesson
+import app.diacritica.tests.promptText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -120,6 +121,44 @@ class LessonLibrary(
     fun restore(key: String, l: Lesson) {
         _full.update { it + (key to l) }
         scope.launch { runCatching { bookshelf.saveFullLesson(key, json.encodeToString(Lesson.serializer(), l)) } }
+    }
+
+    private val _replaced = MutableStateFlow<Map<String, Lesson>>(emptyMap())
+    /** The version a regenerated lesson had before, by key, until the app closes (to bring it back). */
+    val replaced: StateFlow<Map<String, Lesson>> = _replaced.asStateFlow()
+
+    /**
+     * Writes the full lesson [l] again and replaces it once the new one is ready; if that fails, [l] stays. The
+     * title, and so the [key], stay the same, because Roadmap, Lesson of the day and Ask find the lesson by it.
+     * [hsk] and [level] are as in [askNow].
+     */
+    fun regenerate(key: String, l: Lesson, hsk: Int? = null, level: String? = null) {
+        if (key in _writing.value) return
+        _writing.update { it + key }
+        _errors.update { it - key }
+        scope.launch {
+            val s = settings.settings.first()
+            val result = when {
+                s.geminiKey.isBlank() -> Result.failure(GeminiClient.GeminiException("Lessons are written by Gemini: add your API key in Settings."))
+                !isOnline() -> Result.failure(GeminiClient.GeminiException("You're offline. Connect to write this lesson again."))
+                else -> runCatching { LessonWriter.rewrite(gemini, s.geminiKey, s.geminiModel, l, level ?: s.storyLevel, hsk ?: s.storyHsk) }
+            }
+            result.onSuccess { new ->
+                runCatching { bookshelf.saveFullLesson(key, json.encodeToString(Lesson.serializer(), new)) }
+                _replaced.update { it + (key to l) }
+                _full.update { it + (key to new) }
+            }.onFailure { e ->
+                _errors.update { it + (key to ((e as? GeminiClient.GeminiException)?.message ?: "Couldn't write the lesson again. Try again.")) }
+            }
+            _writing.update { it - key }
+        }
+    }
+
+    /** Brings back the version from before [regenerate]. */
+    fun undoRegenerate(key: String) {
+        val old = _replaced.value[key] ?: return
+        _replaced.update { it - key }
+        restore(key, old)
     }
 
     /** The lesson to show: the full one if it has been written. */

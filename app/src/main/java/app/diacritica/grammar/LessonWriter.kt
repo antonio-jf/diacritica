@@ -6,6 +6,7 @@ import app.diacritica.tests.Lesson
 import app.diacritica.tests.LessonExample
 import app.diacritica.tests.LessonPitfall
 import app.diacritica.tests.LessonSection
+import app.diacritica.tests.promptText
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -31,7 +32,8 @@ object LessonWriter {
         The learner is a native speaker of English and Spanish, at B1–B2 in French, German and Italian, and about HSK 2 in Mandarin.
         Write explanations in English; examples in the language being taught. Be accurate and concrete; never invent rules.
         Prefer natural, everyday examples. Formatting inside strings: plain sentences; you may mark key words with **bold**;
-        no headings, lists or tables inside strings. Return only JSON matching the schema.
+        no headings, lists or tables inside strings. Every string holds only its finished text: no second thoughts,
+        corrections, alternatives or remarks to yourself ("wait", "let us use"). Return only JSON matching the schema.
     """.trimIndent()
 
     fun prompt(l: Lesson, level: String, hsk: Int): String = buildString {
@@ -157,6 +159,18 @@ object LessonWriter {
         val out = gemini.generateJson(apiKey, model, prompt(l, level, hsk), schema(), SYSTEM)
         return parse(out, l) ?: throw GeminiClient.GeminiException("Gemini didn't return a usable lesson. Try again.")
     }
+
+    /** [l], a full lesson, written again from the same request (or the same short lesson), under the same title. */
+    suspend fun rewrite(gemini: GeminiClient, apiKey: String, model: String, l: Lesson, level: String, hsk: Int): Lesson {
+        val lang = l.lang
+        val request = l.promptText
+        val new = if (lang != null && request.isNotBlank()) ask(gemini, apiKey, model, request, lang, level, hsk)
+        else write(gemini, apiKey, model, LessonCleaner.clean(l), level, hsk)
+        return sameLesson(new, l)
+    }
+
+    /** [new] as a new version of [old]: same title and origin. */
+    internal fun sameLesson(new: Lesson, old: Lesson): Lesson = new.copy(title = old.title, why = old.why, prompt = old.prompt)
 
     suspend fun ask(gemini: GeminiClient, apiKey: String, model: String, request: String, lang: Lang, level: String, hsk: Int): Lesson {
         val out = gemini.generateJson(apiKey, model, requestPrompt(request, lang, level, hsk), schema(withTitle = true), SYSTEM)

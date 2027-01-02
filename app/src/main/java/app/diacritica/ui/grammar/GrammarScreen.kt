@@ -136,7 +136,7 @@ fun GrammarScreen(
                     PolySurface(Modifier.fillMaxWidth()) {
                         Text(
                             "No full lessons yet. Ask for one above, or open a lesson in Overview and tap Write full lesson: Gemini writes a complete one " +
-                                "(how it's formed, each use with examples, common mistakes, English and Spanish compared). " +
+                                "(how it's formed, each use with examples, common mistakes). " +
                                 "Lessons you make from a passage in Books or the Reader are written automatically.",
                             style = bodyStyle(size = 14.sp),
                         )

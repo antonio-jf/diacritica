@@ -83,6 +83,31 @@ object LessonCleaner {
         return s
     }
 
+    /**
+     * The reading of [text]. In Mandarin its length is checked too: Gemini sometimes thinks aloud inside the pinyin
+     * ("Tā gāoxìng … wait no, … Let us use: Tā gāoxìng de tiào le qǐlái."). A syllable has at most 6 letters, so a
+     * reading too long for its sentence is junk: the part that fits and comes up most often is kept (the last one
+     * if they tie), or nothing when none fits.
+     */
+    fun reading(s: String, text: String, lang: Lang?): String {
+        val r = reading(s)
+        if (lang != Lang.ZH) return r
+        val han = text.codePoints().filter { UnicodeScript.of(it) == UnicodeScript.HAN }.count().toInt()
+        if (han == 0) return r
+        val digits = text.count { it.isDigit() }
+        val latin = text.count { it.isLetter() && UnicodeScript.of(it.code) == UnicodeScript.LATIN }
+        // "2026" and "50%" are read out: a syllable or two per digit, 百分之 for the sign.
+        val most = 6 * (han + 2 * digits + 3 * text.count { it == '%' || it == '％' }) + latin
+        if (key(r).length <= most) return r
+        val fits = r.split(thinking).map { it.replace(loose, "").trim() }.filter { key(it).length in han..most }
+        val times = fits.groupingBy { key(it) }.eachCount()
+        val top = times.values.maxOrNull() ?: return ""
+        return fits.last { times[key(it)] == top }
+    }
+
+    /** Where a reading with Gemini's thinking in it can be cut: colons, dots, and the end of a sentence. */
+    private val thinking = Regex("[:：]|…|\\.{3}|(?<=[.!?。！？])\\s+")
+
     fun clean(l: Lesson): Lesson {
         val lang = l.lang
         val t = { s: String -> text(s, lang) }
@@ -91,10 +116,10 @@ object LessonCleaner {
             why = t(l.why),
             explanation = t(l.explanation),
             pattern = t(l.pattern),
-            examples = l.examples.map { e -> e.copy(text = t(e.text), translation = t(e.translation), reading = reading(e.reading), note = t(e.note)) },
+            examples = l.examples.map { e -> e.copy(text = t(e.text), translation = t(e.translation), reading = reading(e.reading, e.text, lang), note = t(e.note)) },
             sections = l.sections.map { s ->
                 s.copy(heading = t(s.heading), text = t(s.text), examples = s.examples.map { e ->
-                    e.copy(text = t(e.text), translation = t(e.translation), reading = reading(e.reading), note = t(e.note))
+                    e.copy(text = t(e.text), translation = t(e.translation), reading = reading(e.reading, e.text, lang), note = t(e.note))
                 })
             },
             pitfalls = l.pitfalls.map { p -> p.copy(wrong = t(p.wrong), right = t(p.right), note = t(p.note)) },

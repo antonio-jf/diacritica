@@ -50,4 +50,20 @@ class LessonCleanerTest {
         assertEquals("Nǐ hǎo! (said ní hǎo)", LessonCleaner.reading("Nǐ hǎo! (said ní hǎo)"))
         assertEquals("Māma mà mǎ ma?", LessonCleaner.reading("Māma mà mǎ ma?"))
     }
+
+    @Test
+    fun dropsGeminiThinkingAloudInThePinyin() {
+        val text = "她高兴得跳了起来。"
+        val good = "Tā gāoxìng de tiào le qǐlái."
+        val slop = "Tā gāoxìng de tiào le qǐlái shapuòsuyuànqiánniánleyaoqiúyàosuǒsuìbùshìbiékuànghuàjiànniánjiùzhèshì de yàngzi, wait no, " +
+            "Tā gāoxìng de tiào le qǐlái shūshì. Just Tā gāoxìng de tiào le qǐlái shìbùbì... Wait, Tā gāoxìng de tiào le qǐlái is correct pinyin: " +
+            "Tā gāoxìng de tiào le qǐlái. Let us use: Tā gāoxìng de tiào le qǐlái."
+        assertEquals(good, LessonCleaner.reading(slop, text, Lang.ZH))
+        assertEquals(good, LessonCleaner.reading(good, text, Lang.ZH))
+        // Nothing usable: no reading rather than junk.
+        assertEquals("", LessonCleaner.reading("shapuòsuyuànqiánniánleyaoqiúyàosuǒsuì", "你好", Lang.ZH))
+        // Numbers and Latin names are longer read out than written.
+        val year = "Èr líng èr liù nián Anna zhǎngle bǎi fēn zhī wǔshí."
+        assertEquals(year, LessonCleaner.reading(year, "2026年Anna涨了50%。", Lang.ZH))
+    }
 }

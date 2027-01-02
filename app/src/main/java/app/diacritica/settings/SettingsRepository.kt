@@ -122,6 +122,8 @@ data class AppSettings(
     val debugOptions: Boolean = false,
     /** Debug: show the Gemini request behind lessons. */
     val showPrompts: Boolean = false,
+    /** Debug: show "Compared with English and Spanish" in full lessons. */
+    val showContrast: Boolean = false,
     /** Voice drill setup (mode, words, languages, length, Review option). */
     val voice: app.diacritica.voice.VoiceConfig = app.diacritica.voice.VoiceConfig(),
     /** Rehearse sentence source: everyday (any sentence) or my words (sentences using words you looked up). */
@@ -223,6 +225,7 @@ class SettingsRepository(private val context: Context) {
         val toneColors = booleanPreferencesKey("tone_colors")
         val debugOptions = booleanPreferencesKey("debug_options")
         val showPrompts = booleanPreferencesKey("debug_show_prompts")
+        val showContrast = booleanPreferencesKey("debug_show_contrast")
         val voiceConfig = stringPreferencesKey("voice_config")
         val rehearseMyWords = booleanPreferencesKey("rehearse_my_words")
         val rehearsePath = stringPreferencesKey("rehearse_path")
@@ -293,6 +296,7 @@ class SettingsRepository(private val context: Context) {
             toneColors = p[K.toneColors] ?: d.toneColors,
             debugOptions = p[K.debugOptions] ?: d.debugOptions,
             showPrompts = p[K.showPrompts] ?: d.showPrompts,
+            showContrast = p[K.showContrast] ?: d.showContrast,
             voice = app.diacritica.voice.VoiceConfig.decode(p[K.voiceConfig]),
             rehearseMyWords = p[K.rehearseMyWords] ?: d.rehearseMyWords,
             rehearsePath = p[K.rehearsePath]?.let { enumOr(it, d.rehearsePath) }
@@ -410,8 +414,9 @@ class SettingsRepository(private val context: Context) {
     suspend fun setTapLookupPractice(v: Boolean) = context.dataStore.edit { it[K.tapLookupPractice] = v }
     suspend fun setToneColors(v: Boolean) = context.dataStore.edit { it[K.toneColors] = v }
     /** Shows or hides Settings › Debug; hiding it also turns its options off. */
-    suspend fun setDebugOptions(v: Boolean) = context.dataStore.edit { it[K.debugOptions] = v; if (!v) it[K.showPrompts] = false }
+    suspend fun setDebugOptions(v: Boolean) = context.dataStore.edit { it[K.debugOptions] = v; if (!v) { it[K.showPrompts] = false; it[K.showContrast] = false } }
     suspend fun setShowPrompts(v: Boolean) = context.dataStore.edit { it[K.showPrompts] = v }
+    suspend fun setShowContrast(v: Boolean) = context.dataStore.edit { it[K.showContrast] = v }
     suspend fun setVoiceConfig(v: app.diacritica.voice.VoiceConfig) = context.dataStore.edit { it[K.voiceConfig] = v.encode() }
     suspend fun setReaderLayout(v: ReaderLayout) = context.dataStore.edit { it[K.readerLayout] = v.name }
     suspend fun setReaderLangs(a: Lang, b: Lang) = context.dataStore.edit { it[K.readerLangA] = a.code; it[K.readerLangB] = b.code }
