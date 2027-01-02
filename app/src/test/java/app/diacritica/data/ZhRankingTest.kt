@@ -77,4 +77,15 @@ class ZhRankingTest {
         assertTrue(!lex.hasRareChar("，", 10))        // punctuation is never "rare"
         assertTrue(lex.hasRareChar("龘", 3000))       // unranked
     }
+
+    @Test fun readingOfACharacterInsideAWord() {
+        val chang = listOf(r("cháng", "long / length", "长", "長"), r("zhǎng", "chief; head / to grow", "长", "長"))
+        assertEquals("zhǎng", ZhRanking.matching("zhǎng", chang)?.pinyin) // 校长
+        assertEquals("cháng", ZhRanking.matching("cháng", chang)?.pinyin) // 长城
+        // 丈夫 zhàngfu: 夫 with its tone dropped. 高 in 高兴: not the surname.
+        assertEquals("fū", ZhRanking.matching("fu", listOf(r("fū", "husband / man", "夫"), r("fú", "(classical) this, that", "夫")))?.pinyin)
+        val gao = ZhRanking.readings("高", listOf(r("Gāo", "surname Gao", "高"), r("gāo", "high; tall", "高")), emptyMap(), main = null)
+        assertEquals("gāo", ZhRanking.matching("gāo", gao)?.pinyin)
+        assertNull(ZhRanking.matching("yào", listOf(r("yuè", "key", "钥"))))
+    }
 }

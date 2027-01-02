@@ -42,6 +42,18 @@ object PinyinTones {
         return out
     }
 
+    /**
+     * Joined pinyin cut where its numbered form says: ("chángchéng", "chang2cheng2") → cháng, chéng;
+     * ("yīdiǎnr", "yi1dian3r5") → yī, diǎn, r. Null when the two don't belong together.
+     */
+    fun cut(marked: String, numbered: String): List<String>? {
+        val letters = marked.filter { it.isLetter() }
+        val sizes = Regex("[^1-5]+").findAll(numbered).map { it.value.length }.toList()
+        if (sizes.sum() != letters.length) return null
+        var i = 0
+        return sizes.map { n -> letters.substring(i, i + n).also { i += n } }
+    }
+
     /** One letter run ("diànshì") cut at the consonants between vowel groups. */
     private fun word(w: String, digitTone: Int): List<Piece> {
         val letters = if (digitTone != 0) w.dropLast(1) else w

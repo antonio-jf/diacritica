@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fix (Mandarin): the characters listed under a word could have different pinyin from the word itself (长城 chángchéng with 长 zhǎng, 东西 dōngxi with 西 xī). Each character now shows its syllable in that word and the meaning that goes with it. About a quarter of the HSK words had at least one wrong.
+- Fix (Mandarin): pinyin above the text in the Reader and Books, in the widget and when checking typed pinyin now uses the same reading as the Dictionary. Before, it could be a surname or a rare reading (便宜 biànyí, 大学 Dàxué, 听 yǐn).
 - Tests: taking a test again no longer repeats its sentences. Gemini writes new ones on the same point (from the lesson, when the test practises one), leaving out every sentence you've already had. The same goes for a lesson's "Practise as a mini test" once you've done its own sentences. Offline, you can still use the same sentences.
 - Full lessons: **Regenerate** at the top of a lesson has Gemini write it again, for when nonsense slipped into it. The current version stays until the new one is ready, and you can bring the old one back (until the app closes).
 - Fix (lessons): Gemini sometimes thought aloud inside the pinyin of an example ("… wait no, … Let us use: …"). Only the sentence's pinyin is shown now, also in lessons already written.

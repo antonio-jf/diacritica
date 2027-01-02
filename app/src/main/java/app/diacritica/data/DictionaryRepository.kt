@@ -250,7 +250,7 @@ class DictionaryRepository(
      * One small query, for places that need only this (the saved-word widget). Null if not in CC-CEDICT.
      */
     suspend fun cedictEntry(word: String): Pair<String, String>? = withContext(Dispatchers.IO) {
-        val r = commonReading(zhRows(database.get(), word.trim())) ?: return@withContext null
+        val r = everydayReading(database.get(), word.trim()) ?: return@withContext null
         r.pinyin to r.definitions.filter { useful(it) }.take(2).joinToString("; ") { shortDef(it) }
     }
 
@@ -424,30 +424,47 @@ class DictionaryRepository(
     }
 
     /** Readings of a Chinese word, everyday one first (see [ZhRanking.readings]), with HSK levels. */
-    private fun zhReadings(db: SQLiteDatabase, word: String): List<ZhReading> {
+    private fun zhReadings(db: SQLiteDatabase, word: String, all: Boolean = false): List<ZhReading> {
         val rows = zhRows(db, word)
         if (rows.isEmpty()) return rows
         val links = db.rawQuery(
             "SELECT roman, COUNT(*) FROM translation WHERE lang = 'zh' AND norm = ? AND roman IS NOT NULL GROUP BY roman",
             arrayOf(word),
         ).use { c -> buildMap { while (c.moveToNext()) put(c.getString(0), c.getInt(1)) } }
-        return ZhRanking.readings(word, rows, links, zhLex.mainReading(word)).take(6)
+        return ZhRanking.readings(word, rows, links, zhLex.mainReading(word)).take(if (all) 20 else 6)
             .map { r -> if (r.hsk != null) r else r.copy(hsk = zhLex.hsk(r.simplified)) }
     }
 
+    /** Everyday readings already looked up in [cachedFrom]: a page of Chinese text asks for the same words over and over. */
+    private val everyday = java.util.concurrent.ConcurrentHashMap<String, java.util.Optional<ZhReading>>()
+    @Volatile private var cachedFrom: SQLiteDatabase? = null
+
     /**
-     * The everyday reading when the word's own pinyin doesn't decide: one with an HSK level first, then one
-     * whose meanings aren't only Taiwan readings or variants (骑 → qí "to ride", not jì "(Taiwan) saddle horse").
+     * The everyday reading of [word], the one its dictionary entry and the word sheet show first. Everything that
+     * shows one reading uses it, so a word never has different pinyin in different places.
      */
-    private fun commonReading(rows: List<ZhReading>): ZhReading? {
-        fun rare(r: ZhReading) = r.definitions.all { d ->
-            val t = d.trim().lowercase()
-            t.startsWith("(taiwan)") || t.startsWith("(tw)") || t.startsWith("variant of") || t.startsWith("old variant") || t.startsWith("archaic")
-        }
-        return rows.firstOrNull { it.hsk != null && !rare(it) }
-            ?: rows.firstOrNull { r -> !rare(r) && r.definitions.any { useful(it) } }
-            ?: rows.firstOrNull { r -> r.definitions.any { useful(it) } }
-            ?: rows.firstOrNull()
+    private fun everydayReading(db: SQLiteDatabase, word: String): ZhReading? {
+        if (cachedFrom !== db) { everyday.clear(); cachedFrom = db }
+        return everyday.getOrPut(word) { java.util.Optional.ofNullable(zhReadings(db, word).firstOrNull()) }.orElse(null)
+    }
+
+    /** [everydayReading] inside a sentence, where a 地 or 得 on its own is nearly always the particle "de". */
+    private fun readingInText(db: SQLiteDatabase, piece: String): ZhReading? {
+        val r = everydayReading(db, piece) ?: return null
+        return if (piece == "地" || piece == "得") zhReadings(db, piece).firstOrNull { it.pinyin == "de" } ?: r else r
+    }
+
+    /**
+     * The pinyin of [word] cut into one syllable per character ("chángchéng" → cháng, chéng), or null when it
+     * doesn't divide that way. The dictionary stores it joined, with numbered pinyin alongside that says where to cut.
+     */
+    private fun syllables(db: SQLiteDatabase, word: String, pinyin: String?, chars: Int): List<String>? {
+        val p = pinyin?.trim()?.ifEmpty { null } ?: return null
+        p.split(Regex("\\s+")).takeIf { it.size == chars }?.let { return it }
+        val numbered = db.rawQuery("SELECT pinyin_num FROM zh WHERE (simp = ?1 OR trad = ?1) AND pinyin = ?2 LIMIT 1", arrayOf(word, p))
+            .use { if (it.moveToFirst()) it.getString(0) else null }
+        return (numbered?.let { PinyinTones.cut(p, it) } ?: PinyinTones.split(p).filter { it.tone != 0 }.map { it.text })
+            .takeIf { it.size == chars }
     }
 
     private fun zhRows(db: SQLiteDatabase, word: String): List<ZhReading> =
@@ -480,8 +497,7 @@ class DictionaryRepository(
             var matched = false
             for (len in minOf(4, text.length - i) downTo 1) {
                 val piece = text.substring(i, i + len)
-                val p = db.rawQuery("SELECT pinyin FROM zh WHERE simp = ?1 OR trad = ?1 ORDER BY hsk IS NULL, id LIMIT 1", arrayOf(piece))
-                    .use { if (it.moveToFirst()) it.getString(0) else null }
+                val p = readingInText(db, piece)?.pinyin
                 if (p != null) { out += p; i += len; matched = true; break }
             }
             if (!matched) i++
@@ -495,23 +511,21 @@ class DictionaryRepository(
     /**
      * Each character of a multi-character Chinese [word] with a short meaning from its own CC-CEDICT entry.
      * The reading that matches the word's pinyin ([wordPinyin], one syllable per character) is used, so
-     * 长 in 长城 is "cháng · long", not "zhǎng · to grow". Empty for single characters and non-Chinese text.
+     * 长 in 长城 is "cháng · long", not "zhǎng · to grow". The pinyin shown is always the word's own syllable, also
+     * when the character alone has another tone (西 in 东西 dōngxi is "xi", not "xī"). Empty for single characters and non-Chinese text.
      */
     suspend fun hanziBreakdown(word: String, wordPinyin: String?): List<HanziInfo> = withContext(Dispatchers.IO) {
         val chars = word.codePoints().toArray().map { String(Character.toChars(it)) }
         if (chars.size < 2 || chars.size > 8 || !chars.all { TextNorm.containsHan(it) }) return@withContext emptyList()
         val db = database.get()
-        val syllables = wordPinyin?.trim()?.split(Regex("\\s+"))?.takeIf { it.size == chars.size }
+        val syllables = syllables(db, word, wordPinyin, chars.size)
         chars.mapIndexed { i, ch ->
-            val rows = zhRows(db, ch)
-            val want = syllables?.getOrNull(i)
-            val row = want?.let { w -> rows.firstOrNull { it.pinyin.equals(w, ignoreCase = true) } }
-                ?: want?.let { w -> rows.firstOrNull { TextNorm.normalize(it.pinyin) == TextNorm.normalize(w) } }
-                ?: commonReading(rows)
+            val want = syllables?.getOrNull(i)?.lowercase()
+            val row = want?.let { ZhRanking.matching(it, zhReadings(db, ch, all = true)) } ?: everydayReading(db, ch)
             HanziInfo(
                 char = ch,
                 traditional = row?.traditional?.takeIf { it != ch && it != row.simplified },
-                pinyin = row?.pinyin ?: want ?: "",
+                pinyin = want ?: row?.pinyin ?: "",
                 meaning = row?.definitions?.filter { useful(it) }?.take(2)?.joinToString("; ") { shortDef(it) }.orEmpty(),
             )
         }
@@ -551,18 +565,16 @@ class DictionaryRepository(
         val cuts = generateSequence(n) { j -> from[j].takeIf { it >= 0 && j > 0 } }.toList().reversed()
         val spans = cuts.zipWithNext()
         if (spans.none { (a, b) -> b - a > 1 }) return@withContext emptyList()
-        val syllables = wordPinyin?.trim()?.split(Regex("\\s+"))?.takeIf { it.size == n }
+        val syllables = syllables(db, word, wordPinyin, n)
         spans.map { (a, b) ->
             val piece = chars.subList(a, b).joinToString("")
-            val rows = zhRows(db, piece)
-            val want = syllables?.subList(a, b)?.joinToString(" ")
-            val row = want?.let { w -> rows.firstOrNull { it.pinyin.equals(w, ignoreCase = true) } }
-                ?: want?.let { w -> rows.firstOrNull { TextNorm.normalize(it.pinyin) == TextNorm.normalize(w) } }
-                ?: commonReading(rows)
+            val want = syllables?.subList(a, b)?.joinToString("")
+            val row = want?.let { ZhRanking.matching(it, zhReadings(db, piece, all = true)) } ?: everydayReading(db, piece)
             PartInfo(
                 word = piece,
                 traditional = row?.traditional?.takeIf { it != piece && it != row.simplified },
-                pinyin = row?.pinyin ?: want ?: "",
+                // The entry's own spelling (Píng'ān) when it's the same reading, else the word's syllables.
+                pinyin = row?.pinyin?.takeIf { want == null || TextNorm.pinyinMarkedKey(it) == TextNorm.pinyinMarkedKey(want) } ?: want ?: "",
                 meaning = row?.definitions?.filter { useful(it) }?.take(2)?.joinToString("; ") { shortDef(it) }.orEmpty(),
             )
         }
@@ -597,11 +609,8 @@ class DictionaryRepository(
             for (len in minOf(4, text.length - i) downTo 1) {
                 val piece = text.substring(i, i + len)
                 if (!TextNorm.containsHan(piece.last().toString())) continue
-                val row = db.rawQuery(
-                    "SELECT pinyin, trad FROM zh WHERE simp = ?1 OR trad = ?1 ORDER BY (simp = ?1) DESC, hsk IS NULL, id LIMIT 1",
-                    arrayOf(piece),
-                ).use { if (it.moveToFirst()) it.getString(0) to it.getString(1) else null }
-                if (row != null) { found = ZhToken(piece, row.first, row.second); break }
+                val row = readingInText(db, piece)
+                if (row != null) { found = ZhToken(piece, row.pinyin, row.traditional); break }
             }
             val t = found ?: ZhToken(ch.toString(), null, null)
             out += t
