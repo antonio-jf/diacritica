@@ -29,7 +29,7 @@ sealed interface TestsPage {
     data class Take(val attemptId: Long) : TestsPage
     data class Result(val attemptId: Long) : TestsPage
     /** Gemini is writing new sentences for [test], which you've taken before ([lesson]: the one it practises). */
-    data class Writing(val test: TestSet, val source: Lang, val langs: List<Lang>, val lesson: Lesson?) : TestsPage
+    data class Writing(val test: TestSet, val source: Lang, val langs: kotlin.collections.List<Lang>, val lesson: Lesson?) : TestsPage
 }
 
 data class TestsUiState(
@@ -95,7 +95,7 @@ class TestsViewModel(private val c: AppContainer) : ViewModel() {
         if (langs.isEmpty()) return
         viewModelScope.launch {
             c.tests.load()
-            // A draft with other sentences (from "Take it again") is a different one.
+            // A draft with other sentences (from taking it again) is a different one.
             val draft = attempts.value.firstOrNull { it.isDraftOf(test, source, langs) && testFor(it)?.items == test.items }
             if (draft != null) resume(draft) else begin(test, source, langs)
         }
