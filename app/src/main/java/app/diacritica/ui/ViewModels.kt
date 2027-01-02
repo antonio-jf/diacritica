@@ -129,6 +129,7 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
     fun setToneColors(v: Boolean) = edit { c.settings.setToneColors(v) }
     fun setDebugOptions(v: Boolean) = edit { c.settings.setDebugOptions(v) }
     fun setShowPrompts(v: Boolean) = edit { c.settings.setShowPrompts(v) }
+    fun setShowContrast(v: Boolean) = edit { c.settings.setShowContrast(v) }
     fun toggleRehearseLang(l: Lang) = edit {
         val cur = c.settings.settings.first().rehearseLanguages.toSet()
         val next = if (l in cur) cur - l else cur + l

@@ -305,13 +305,18 @@ fun SettingsScreen(
         }
 
         // ------------------------------------------------ Debug (hidden until the version is tapped 7 times)
-        if (s.debugOptions && section("debug", "Debug", if (s.showPrompts) "Showing Gemini prompts" else "Options for testing the app", open, toggle, query)) {
+        if (s.debugOptions && section("debug", "Debug", listOfNotNull("Gemini prompts".takeIf { s.showPrompts }, "comparison".takeIf { s.showContrast }).joinToString(" and ").let { if (it.isEmpty()) "Options for testing the app" else "Showing $it" }, open, toggle, query)) {
             item {
                 Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                     SwitchRow(
                         "Show Gemini prompts",
                         "In lessons written on request (Roadmap, Lesson of the day, Ask for a lesson…), show what Gemini was asked.",
                         s.showPrompts, vm::setShowPrompts,
+                    )
+                    SwitchRow(
+                        "Show comparison with English and Spanish",
+                        "In full lessons, show the section “Compared with English and Spanish”.",
+                        s.showContrast, vm::setShowContrast,
                     )
                     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
                         PolyButton("Hide debug options", { vm.setDebugOptions(false); open = open - "debug"; versionTaps.reset() }, primary = false)
@@ -659,7 +664,7 @@ private val SETTINGS_KEYWORDS = mapOf(
     "backup" to "backup back up restore automatic daily folder drive file export import",
     "updates" to "update updates version github install check new release",
     "data" to "data packs download dictionary sentences translation models voices",
-    "debug" to "debug developer prompts gemini testing",
+    "debug" to "debug developer prompts gemini testing comparison english spanish",
 )
 private val SECTION_TITLES = mapOf(
     "appearance" to "Appearance", "layouts" to "Layouts", "home" to "Home", "bottombar" to "Bottom bar",

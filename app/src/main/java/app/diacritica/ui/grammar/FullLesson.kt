@@ -127,20 +127,55 @@ internal fun GeminiPromptBox(l: Lesson) {
     }
 }
 
-/** A full lesson as its own page. */
+/** A full lesson as its own page, with Regenerate for when Gemini wrote nonsense in it. */
 @Composable
-internal fun FullLessonPage(l: Lesson, onBack: () -> Unit, onSpeak: (Lang, String) -> Unit, onPractise: (Lesson) -> Unit) =
-    // Lessons stored before the cleaner existed can still hold stray text from Gemini.
-    FullLessonPageContent(androidx.compose.runtime.remember(l) { app.diacritica.grammar.LessonCleaner.clean(l) }, onBack, onSpeak, onPractise)
+internal fun FullLessonPage(l: Lesson, onBack: () -> Unit, onSpeak: (Lang, String) -> Unit, onPractise: (Lesson) -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val container = androidx.compose.runtime.remember { (context.applicationContext as app.diacritica.DiacriticaApp).container }
+    val library = container.lessons
+    val key = androidx.compose.runtime.remember(l) { app.diacritica.grammar.LessonWriter.key(l) }
+    val full by library.full.collectAsStateWithLifecycle()
+    val writing by library.writing.collectAsStateWithLifecycle()
+    val errors by library.errors.collectAsStateWithLifecycle()
+    val replaced by library.replaced.collectAsStateWithLifecycle()
+    val settings by container.settings.settings.collectAsStateWithLifecycle(initialValue = null)
+    // The stored version, so a regenerated lesson shows as soon as it's ready.
+    val current = full[key] ?: l
+    FullLessonPageContent(
+        // Lessons stored before the cleaner existed can still hold stray text from Gemini.
+        androidx.compose.runtime.remember(current) { app.diacritica.grammar.LessonCleaner.clean(current) },
+        onBack, onSpeak, onPractise,
+        showContrast = settings?.showContrast == true,
+        regenerating = key in writing,
+        error = errors[key],
+        onRegenerate = { container.roadmap.regenerate(key, current) },
+        onUndo = if (key in replaced) ({ library.undoRegenerate(key) }) else null,
+    )
+}
 
 @Composable
-private fun FullLessonPageContent(l: Lesson, onBack: () -> Unit, onSpeak: (Lang, String) -> Unit, onPractise: (Lesson) -> Unit) {
+private fun FullLessonPageContent(
+    l: Lesson, onBack: () -> Unit, onSpeak: (Lang, String) -> Unit, onPractise: (Lesson) -> Unit,
+    showContrast: Boolean, regenerating: Boolean, error: String?, onRegenerate: () -> Unit, onUndo: (() -> Unit)?,
+) {
     val c = Diacritica.colors
     val pad = Diacritica.spacing.screen
     Column(Modifier.fillMaxSize().background(c.ground).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 10.dp)) {
             PolyIconButton(PolyIcons.Back, "Back", onBack, tint = c.ink, modifier = Modifier.padding(start = 4.dp))
-            Text("Full lesson", style = captionStyle())
+            Text("Full lesson", style = captionStyle(), modifier = Modifier.weight(1f))
+            if (!regenerating) LessonAction("Regenerate", onRegenerate, Modifier.padding(end = 8.dp))
+        }
+        when {
+            regenerating -> Text(
+                "Gemini is writing this lesson again… You can leave this page; the current version stays until the new one is ready.",
+                style = captionStyle(c.accent), modifier = Modifier.padding(horizontal = pad, vertical = 4.dp),
+            )
+            error != null -> Text(error, style = captionStyle(c.error), modifier = Modifier.padding(horizontal = pad, vertical = 4.dp))
+            onUndo != null -> Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = pad, end = 8.dp)) {
+                Text("This is the new version.", style = captionStyle(), modifier = Modifier.weight(1f))
+                LessonAction("Bring back the old one", onUndo)
+            }
         }
         // Select part of the lesson and tap Ask to ask about it.
         app.diacritica.ui.chat.Askable("the lesson “${l.title}”") {
@@ -191,7 +226,7 @@ private fun FullLessonPageContent(l: Lesson, onBack: () -> Unit, onSpeak: (Lang,
                     }
                 }
             }
-            if (l.contrast.isNotBlank()) {
+            if (showContrast && l.contrast.isNotBlank()) {
                 Gap(8.dp)
                 SectionLabel("Compared with English and Spanish")
                 Text(withTonedPinyin(InlineMarkdown.render(l.contrast, c.ink), l.lang), style = bodyStyle(size = 15.sp))
@@ -210,6 +245,16 @@ private fun FullLessonPageContent(l: Lesson, onBack: () -> Unit, onSpeak: (Lang,
         }
         }
     }
+}
+
+/** A small text button at the top of a lesson. */
+@Composable
+private fun LessonAction(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Text(
+        label, style = captionStyle(Diacritica.colors.accent),
+        modifier = modifier.clip(RoundedCornerShape(4.dp))
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).padding(horizontal = 8.dp, vertical = 12.dp),
+    )
 }
 
 /** "Ask for a lesson": describe a word, a character or a structure; Gemini writes a full lesson on it. */

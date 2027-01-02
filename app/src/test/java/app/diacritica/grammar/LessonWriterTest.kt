@@ -61,4 +61,13 @@ class LessonWriterTest {
         assertTrue(LessonWriter.requestPrompt("起", Lang.ZH, "B1", 2).contains("components and radical"))
         assertTrue(LessonWriter.schema(withTitle = true).toString().contains("\"title\""))
     }
+
+    @Test
+    fun aRegeneratedLessonKeepsItsKeyAndRequest() {
+        val old = base.copy(full = true, prompt = "the particle 了")
+        val new = LessonWriter.sameLesson(Lesson(title = "Using 了", lang = Lang.ZH, explanation = "New.", full = true), old)
+        assertEquals(LessonWriter.key(old), LessonWriter.key(new))
+        assertEquals("the particle 了", new.prompt)
+        assertEquals("New.", new.explanation)
+    }
 }
