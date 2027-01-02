@@ -26,4 +26,12 @@ class PinyinTonesTest {
         val s = "lǎoshi · honest"
         assertEquals(s, PinyinTones.split(s).joinToString("") { it.text })
     }
+
+    @Test fun cutByNumberedPinyin() {
+        assertEquals(listOf("cháng", "chéng"), PinyinTones.cut("chángchéng", "chang2cheng2"))
+        assertEquals(listOf("yī", "diǎn", "r"), PinyinTones.cut("yīdiǎnr", "yi1dian3r5"))
+        assertEquals(listOf("píng", "ān"), PinyinTones.cut("píng'ān", "ping2an1"))
+        assertEquals(listOf("nǚ", "ér"), PinyinTones.cut("nǚ'ér", "nu3er2"))
+        assertEquals(null, PinyinTones.cut("chángchéng", "zhang3"))
+    }
 }

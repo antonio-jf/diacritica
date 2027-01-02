@@ -67,6 +67,17 @@ object ZhRanking {
         )
     }
 
+    /**
+     * Which of [readings] (everyday one first) is the one pronounced [pinyin]: the same syllables and tones, else the
+     * same syllables (夫 in 丈夫 zhàngfu is fū with its tone dropped). Ordinary readings before surnames. Null if none.
+     */
+    fun matching(pinyin: String, readings: List<ZhReading>): ZhReading? {
+        val marked = TextNorm.pinyinMarkedKey(pinyin)
+        val toneless = TextNorm.pinyinToneless(pinyin)
+        return readings.firstOrNull { TextNorm.pinyinMarkedKey(it.pinyin) == marked }
+            ?: readings.firstOrNull { TextNorm.pinyinToneless(it.pinyin) == toneless }
+    }
+
     private val parens = Regex("\\([^)]*\\)|\\[[^]]*]")
     private val lead = Regex("^(to|a|an|the|one's|sb's|sth)\\s+")
 
