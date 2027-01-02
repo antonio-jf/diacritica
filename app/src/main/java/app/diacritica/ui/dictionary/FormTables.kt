@@ -28,7 +28,8 @@ import app.diacritica.ui.theme.Diacritica
  * Turns Wiktextract's flat form list ("tue · 1st sg. subj. subjunctive i") into readable tables:
  * - key forms (infinitive, participles, auxiliary…) as label → form
  * - one conjugation table per mood + tense, persons down, singular | plural across
- * - one declension table for nouns (case × number)
+ * - one declension table for nouns (case × number), with every case the language has
+ * - a second one for dated forms (pre-1918 Russian spelling, "dem Manne") that differ from today's
  * - anything left over in "Other forms"
  */
 data class FormTables(
@@ -36,6 +37,7 @@ data class FormTables(
     val conjugations: List<ConjugationTable>,
     val declension: DeclensionTable?,
     val other: List<Pair<String, String>>,
+    val olderDeclension: DeclensionTable? = null,
 )
 
 data class ConjugationTable(val title: String, val cells: Map<Pair<Int, Boolean>, String>)
@@ -60,7 +62,19 @@ private val tenses = listOf(
     "future" to "Future",
     "future-perfect" to "Future perfect",
 )
-private val cases = listOf("nominative" to "Nominative", "accusative" to "Accusative", "dative" to "Dative", "genitive" to "Genitive")
+private val cases = listOf(
+    "nominative" to "Nominative",
+    "accusative" to "Accusative",
+    "dative" to "Dative",
+    "genitive" to "Genitive",
+    "instrumental" to "Instrumental",
+    "prepositional" to "Prepositional",
+    "locative" to "Locative",
+    "partitive" to "Partitive",
+    "vocative" to "Vocative",
+)
+/** Case forms with one of these go in the table of older forms. */
+private val olderTags = setOf("dated", "archaic", "obsolete")
 private val keyFormOrder = listOf(
     setOf("infinitive") to "Infinitive",
     setOf("participle", "present") to "Present participle",
@@ -75,7 +89,9 @@ private val variantTags = setOf("formal", "informal", "vos-form", "voseo", "arch
 fun buildFormTables(forms: List<FormRow>): FormTables {
     val keyForms = LinkedHashMap<String, MutableList<String>>()
     val conj = LinkedHashMap<String, MutableMap<Pair<Int, Boolean>, MutableList<String>>>()
-    val decl = LinkedHashMap<String, Pair<MutableList<String>, MutableList<String>>>()
+    val decl = LinkedHashMap<String, CaseCells>()
+    val older = LinkedHashMap<String, CaseCells>()
+    val canonical = ArrayList<Pair<String, String>>()
     val other = ArrayList<Pair<String, String>>()
 
     for (f in forms) {
@@ -89,17 +105,21 @@ fun buildFormTables(forms: List<FormRow>): FormTables {
         val plural = "plural" in tags
         val mood = moods.firstOrNull { it.first in tags }
         val tense = tenses.firstOrNull { it.first in tags }
-        val case = cases.firstOrNull { it.first in tags }
+        val formCases = cases.filter { it.first in tags }
 
         when {
             person != null && (mood != null || tense != null) && tags.none { it in variantTags } -> {
                 val title = listOfNotNull(mood?.second ?: "Indicative", tense?.second).joinToString(" · ")
                 conj.getOrPut(title) { mutableMapOf() }.getOrPut(person to plural) { mutableListOf() }.addIfNew(f.form)
             }
-            case != null && person == null -> {
-                val pair = decl.getOrPut(case.second) { mutableListOf<String>() to mutableListOf() }
-                (if (plural) pair.second else pair.first).addIfNew(f.form)
+            formCases.isNotEmpty() && person == null -> {
+                val table = if (tags.any { it in olderTags }) older else decl
+                formCases.forEach { (_, label) ->
+                    val cells = table.getOrPut(label) { CaseCells() }
+                    (if (plural) cells.plural else cells.singular).addIfNew(f.form)
+                }
             }
+            "canonical" in tags && person == null -> canonical += f.form to humanize(tags)
             person == null -> {
                 val key = keyFormOrder.firstOrNull { (need, _) -> tags.containsAll(need) }?.second
                 if (key != null) keyForms.getOrPut(key) { mutableListOf() }.addIfNew(f.form)
@@ -108,6 +128,11 @@ fun buildFormTables(forms: List<FormRow>): FormTables {
             else -> other += f.form to humanize(tags)
         }
     }
+
+    // The headword with its stress mark: only worth a line when the declension doesn't show it already.
+    other.addAll(0, canonical.filter { (form, _) -> decl.values.none { form in it } })
+    // Older forms: only the cases where something differs from today's forms.
+    older.entries.removeAll { (label, cells) -> decl[label]?.containsAll(cells) == true }
 
     // Order tables: by mood, then tense, following the lists above.
     fun order(title: String): Int {
@@ -119,13 +144,24 @@ fun buildFormTables(forms: List<FormRow>): FormTables {
         keyForms = keyFormOrder.mapNotNull { (_, label) -> keyForms[label]?.let { label to it.joinToString(" / ") } },
         conjugations = conj.entries.sortedBy { order(it.key) }
             .map { (title, cells) -> ConjugationTable(title, cells.mapValues { it.value.joinToString(" / ") }) },
-        declension = if (decl.isEmpty()) null else DeclensionTable(
-            cases.mapNotNull { (_, label) ->
-                decl[label]?.let { (sg, pl) -> Triple(label, sg.joinToString(" / ").ifBlank { null }, pl.joinToString(" / ").ifBlank { null }) }
-            },
-        ),
+        declension = declensionTable(decl),
+        olderDeclension = declensionTable(older),
         other = other.distinct(),
     )
+}
+
+private class CaseCells(
+    val singular: MutableList<String> = mutableListOf(),
+    val plural: MutableList<String> = mutableListOf(),
+) {
+    operator fun contains(form: String) = form in singular || form in plural
+    fun containsAll(o: CaseCells) = singular.containsAll(o.singular) && plural.containsAll(o.plural)
+}
+
+private fun declensionTable(cells: Map<String, CaseCells>): DeclensionTable? {
+    fun cell(forms: List<String>) = forms.joinToString(" / ").ifBlank { null }
+    return cases.mapNotNull { (_, label) -> cells[label]?.let { Triple(label, cell(it.singular), cell(it.plural)) } }
+        .takeIf { it.isNotEmpty() }?.let { DeclensionTable(it) }
 }
 
 private fun MutableList<String>.addIfNew(s: String) { if (s !in this) add(s) }
@@ -166,7 +202,8 @@ fun FormsSection(lang: Lang, forms: List<FormRow>) {
                 t.keyForms.forEach { (label, form) -> KeyValue(label, form) }
             }
         }
-        t.declension?.let { DeclensionCard(it) }
+        t.declension?.let { DeclensionCard("Declension", it) }
+        t.olderDeclension?.let { DeclensionCard("Declension · older forms", it) }
         if (t.conjugations.isNotEmpty()) {
             SectionLabel("Conjugation")
             val pr = pronouns(lang)
@@ -226,17 +263,17 @@ private fun PersonCell(pronoun: String, form: String?, modifier: Modifier) {
 }
 
 @Composable
-private fun DeclensionCard(table: DeclensionTable) {
-    TableBox("Declension") {
+private fun DeclensionCard(title: String, table: DeclensionTable) {
+    TableBox(title) {
         Row(Modifier.fillMaxWidth()) {
-            Text("", modifier = Modifier.width(96.dp.textScaled()))
+            Text("", modifier = Modifier.width(108.dp.textScaled()))
             Text("Singular", style = captionStyle(), modifier = Modifier.weight(1f))
             Text("Plural", style = captionStyle(), modifier = Modifier.weight(1f))
         }
         table.rows.forEachIndexed { i, (case, sg, pl) ->
             if (i > 0) Hairline()
             Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-                Text(case, style = captionStyle(), modifier = Modifier.width(96.dp.textScaled()))
+                Text(case, style = captionStyle(), modifier = Modifier.width(108.dp.textScaled()))
                 Text(sg ?: "—", style = bodyStyle(), modifier = Modifier.weight(1f))
                 Text(pl ?: "—", style = bodyStyle(), modifier = Modifier.weight(1f))
             }

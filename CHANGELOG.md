@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Dictionary: the Declension table now has every case. Instrumental and prepositional (Russian), and locative, partitive and vocative where a word has them, used to be listed one by one under "Other forms". Dated forms, such as Russian spellings from before 1918 (уда́чѣ), have their own small table instead of being mixed in with today's forms.
 - Roadmap: each level has "Write all full lessons of <level>" (e.g. HSK 3), which writes that level's full lessons one after another with Gemini, so they're ready offline. Shows progress with a Stop button; lessons already written are skipped, a failed one is tried again once, and two failures in a row stop it.
 - Fix (Books): the percentage read was counted in paragraphs, so a preface or contents list full of short lines could take up half the book. It now goes by the length of the text, moves while you scroll through a long paragraph, and reaches 100% when the last line is on the screen. Books you've already started are corrected after the update.
 - Share: test results and Progress are shared as a small dashboard image (JPEG, in your theme's colors) on its own (no text caption): score ring, scores per language and lessons for a test; activity tiles, accuracy and top mistakes as bars, and Review and reading for Progress.
