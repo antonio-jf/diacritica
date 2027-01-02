@@ -1,5 +1,6 @@
 package app.diacritica.tests
 
+import app.diacritica.data.Lang
 import app.diacritica.rehearse.GeminiClient
 import app.diacritica.rehearse.GrammarTopics
 import kotlinx.serialization.json.JsonArray
@@ -92,5 +93,56 @@ object TestGenerator {
     suspend fun generate(gemini: GeminiClient, apiKey: String, model: String, r: TestRequest): TestSet {
         val out = gemini.generateJson(apiKey, model, prompt(r), schema(), "You write translation tests for language learners. Return only JSON.")
         return parse(out, r, System.currentTimeMillis()) ?: throw GeminiClient.GeminiException("Gemini didn't return a usable test. Try again.")
+    }
+
+    // ---------------------------------------------------------------- new sentences for a test you've taken
+
+    /** Extra sentences asked for, in case some repeat old ones. */
+    private const val SPARE = 2
+    /** How many earlier sentences are sent along as "don't repeat these" (the newest). */
+    private const val MAX_SEEN = 48
+
+    /** Asks for new sentences for [test], on the same point: [lesson]'s, when the test practises a lesson. */
+    fun againPrompt(test: TestSet, lesson: Lesson?, seen: List<String>, langs: List<Lang>): String = buildString {
+        appendLine("The learner (native English and Spanish speaker) has taken this translation test and wants to practise the same point again with new sentences.")
+        appendLine("Write ${test.items.size + SPARE} new sentences to translate into ${langs.joinToString(", ") { it.englishName }}.")
+        val levels = listOfNotNull(
+            "${test.level} (CEFR)".takeIf { langs.any { it != Lang.ZH } },
+            "HSK ${test.hsk} for Mandarin".takeIf { Lang.ZH in langs },
+        )
+        appendLine("Level: ${levels.joinToString("; ")}.")
+        appendLine("Test: “${test.title}”." + if (test.description.isNotBlank()) " ${test.description.trim()}" else "")
+        if (lesson != null) {
+            appendLine("It practises this lesson: “${lesson.title}”. Every sentence must need what the lesson teaches, and together they should cover its different uses:")
+            if (lesson.explanation.isNotBlank()) appendLine(lesson.explanation.trim())
+            if (lesson.pattern.isNotBlank()) appendLine("Form:\n${lesson.pattern.trim()}")
+            lesson.sections.forEach { s -> appendLine("- ${s.heading}: ${s.text.trim()}") }
+            lesson.pitfalls.forEach { p -> appendLine("- Typical mistake: ${p.wrong} → ${p.right}") }
+        } else {
+            val topic = GrammarTopics.all.firstOrNull { it.key == test.focus && it.key != "mixed" }
+            if (topic != null) appendLine("Every sentence must require: ${topic.instruction}.")
+            else appendLine("Keep the same grammar points, theme and mix as the earlier sentences.")
+        }
+        appendLine("Earlier sentences. Match their length and difficulty, but don't repeat or lightly reword any of them; use other situations, people and verbs:")
+        (seen.ifEmpty { test.items.map { it.en } }).takeLast(MAX_SEEN).forEach { appendLine("- $it") }
+        appendLine("Natural, everyday sentences, from easy to harder; no two alike.")
+        appendLine("For each: \"en\" (English), \"es\" (the same sentence in natural Spanish), and \"hint\" (optional, a few words naming the trap; empty if none).")
+        append("Also a short \"title\" and a one-sentence \"description\".")
+    }
+
+    private fun same(s: String) = s.lowercase().filter { it.isLetterOrDigit() }
+
+    /** [test] with the new sentences in [out]; anything in [seen] is dropped. Null if too few are left. */
+    fun parseAgain(out: JsonObject, test: TestSet, seen: List<String>): TestSet? {
+        val old = (seen + test.items.map { it.en }).map { same(it) }.toSet()
+        val r = TestRequest(test.level, test.hsk, SentenceLength.MEDIUM, count = Int.MAX_VALUE)
+        val items = parse(out, r, 0)?.items.orEmpty().filter { same(it.en) !in old }.take(test.items.size)
+        // The id and title stay, so scores, history and the Roadmap still know which test it is.
+        return if (items.size < minOf(3, test.items.size)) null else test.copy(items = items)
+    }
+
+    suspend fun again(gemini: GeminiClient, apiKey: String, model: String, test: TestSet, lesson: Lesson?, seen: List<String>, langs: List<Lang>): TestSet {
+        val out = gemini.generateJson(apiKey, model, againPrompt(test, lesson, seen, langs), schema(), "You write translation tests for language learners. Return only JSON.")
+        return parseAgain(out, test, seen) ?: throw GeminiClient.GeminiException("Gemini didn't return new sentences. Try again.")
     }
 }

@@ -1,5 +1,6 @@
 package app.diacritica.tests
 
+import app.diacritica.data.Lang
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals
@@ -38,5 +39,35 @@ class TestGeneratorTest {
         assertEquals("subjunctive", t.focus)
         assertTrue(t.description.contains("long sentences"))
         assertNull(TestGenerator.parse(Json.parseToJsonElement("""{"title": "x", "description": "y", "items": []}""") as JsonObject, req, 1))
+    }
+
+    private val taken = TestSet(
+        id = "roadmap-zh-h4-01", title = "Practice: Degree complements", level = "B1", hsk = 4, focus = "Degree complements", description = "",
+        items = listOf("She runs fast.", "He sings well.", "It's so cold that I can't sleep.").map { TestItem(it, it) },
+    )
+
+    @Test fun againAsksForNewSentencesOnTheLesson() {
+        val lesson = Lesson(
+            title = "Degree complements", lang = Lang.ZH, explanation = "得 links a verb to how it's done.", pattern = "Verb + 得 + Complement",
+            sections = listOf(LessonSection("Adjectives", "After an adjective: so … that.")),
+        )
+        val p = TestGenerator.againPrompt(taken, lesson, listOf("She runs fast.", "He sings well."), listOf(Lang.ZH))
+        assertTrue(p.contains("into Mandarin") || p.contains("into Chinese"))
+        assertTrue(p.contains("HSK 4"))
+        assertTrue(!p.contains("CEFR"))
+        assertTrue(p.contains("Verb + 得 + Complement"))
+        assertTrue(p.contains("Adjectives: After an adjective"))
+        assertTrue(p.contains("- He sings well."))
+    }
+
+    @Test fun againKeepsTheTestAndDropsRepeats() {
+        fun out(vararg en: String) = Json.parseToJsonElement(
+            """{"title": "x", "description": "y", "items": [${en.joinToString { "{\"en\": \"$it\", \"es\": \"-\"}" }}]}""",
+        ) as JsonObject
+        val t = TestGenerator.parseAgain(out("She runs fast!", "He cooks badly.", "We slept well.", "They sang all night.", "I ate too much."), taken, listOf("They sang all night."))!!
+        assertEquals(listOf("He cooks badly.", "We slept well.", "I ate too much."), t.items.map { it.en })
+        assertEquals(taken.id, t.id)
+        assertEquals(taken.title, t.title)
+        assertNull(TestGenerator.parseAgain(out("She runs fast.", "He sings well.", "He cooks badly."), taken, emptyList()))
     }
 }

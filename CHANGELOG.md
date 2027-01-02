@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Tests: taking a test again no longer repeats its sentences. Gemini writes new ones on the same point (from the lesson, when the test practises one), leaving out every sentence you've already had. The same goes for a lesson's "Practise as a mini test" once you've done its own sentences. Offline, you can still use the same sentences.
 - Full lessons: **Regenerate** at the top of a lesson has Gemini write it again, for when nonsense slipped into it. The current version stays until the new one is ready, and you can bring the old one back (until the app closes).
 - Fix (lessons): Gemini sometimes thought aloud inside the pinyin of an example ("… wait no, … Let us use: …"). Only the sentence's pinyin is shown now, also in lessons already written.
 - Full lessons no longer show "Compared with English and Spanish". Settings › Debug › Show comparison with English and Spanish brings it back.

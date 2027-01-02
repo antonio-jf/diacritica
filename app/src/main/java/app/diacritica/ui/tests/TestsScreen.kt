@@ -105,6 +105,10 @@ fun TestsScreen(vm: TestsViewModel, settings: AppSettings, onBack: () -> Unit, o
             val t = a?.let { vm.testFor(it) }
             if (a == null || t == null) LaunchedEffect(Unit) { vm.backToList() } else TakeTest(vm, a, t, st.position)
         }
+        is TestsPage.Writing -> {
+            BackHandler { vm.backToList() }
+            WritingTest(vm, p.test, st.writeError)
+        }
         is TestsPage.Result -> {
             BackHandler { vm.backToList() }
             val a = attempts.firstOrNull { it.id == p.attemptId }
@@ -252,6 +256,38 @@ private fun scoreColor(score: Int): Color = when {
     score >= 80 -> Diacritica.colors.success
     score >= 55 -> Diacritica.colors.warning
     else -> Diacritica.colors.error
+}
+
+// ================================================================== new sentences
+
+/** While Gemini writes new sentences for a test you're taking again. */
+@Composable
+private fun WritingTest(vm: TestsViewModel, t: TestSet, error: String?) {
+    val c = Diacritica.colors
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            PolyIconButton(PolyIcons.Back, "Back to tests", vm::backToList, tint = c.ink, modifier = Modifier.padding(start = 4.dp, top = 10.dp))
+            ScreenHeader(t.title, Modifier.weight(1f))
+        }
+        PolySurface(Modifier.fillMaxWidth().padding(horizontal = Diacritica.spacing.screen)) {
+            if (error == null) {
+                Text("Writing new sentences…", style = titleStyle().copy(fontSize = 18.sp))
+                Gap(4.dp)
+                Text("They practise the same point as the ones you've already had.", style = captionStyle())
+                Gap(10.dp)
+                androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth(), color = c.accent, trackColor = c.surfaceAlt)
+            } else {
+                Text("No new sentences yet", style = titleStyle().copy(fontSize = 18.sp))
+                Gap(4.dp)
+                Text(error, style = bodyStyle(c.error, 14.sp))
+                Gap(10.dp)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PolyButton("Try again", vm::retryNew)
+                    PolyButton("Use the same sentences", vm::useSameSentences, primary = false)
+                }
+            }
+        }
+    }
 }
 
 // ================================================================== taking a test
@@ -452,7 +488,7 @@ private fun ResultView(vm: TestsViewModel, a: TestAttempt, t: TestSet, reviewing
                 }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                PolyButton("Take it again", { vm.retake(a) })
+                PolyButton("Take again with new sentences", { vm.retake(a) })
                 PolyButton("Delete", { vm.delete(a.id) }, primary = false)
             }
             r.model?.let { Text("Reviewed by $it.", style = captionStyle()) }
